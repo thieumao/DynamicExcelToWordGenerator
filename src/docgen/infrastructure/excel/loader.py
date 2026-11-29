@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import difflib
 import re
 from collections.abc import Callable, Sequence
@@ -11,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from docgen.domain.data import values as V
+from docgen.domain.data.excel_format import with_format
 from docgen.domain.data.table import ColumnBinding, DataSet, SheetTable
 from docgen.domain.diagnostics import Category, Issue, Severity, make_issue
 from docgen.domain.profile.models import (
@@ -32,6 +34,10 @@ from docgen.infrastructure.excel.sources import (
 )
 
 Progress = Callable[[str], None]
+
+VOLATILE = re.compile(r"\b(?:_xlfn\.)?(RANDBETWEEN|RANDARRAY|RAND|NOW|TODAY)\s*\(", re.IGNORECASE)
+_EARLY_EPOCH = dt.datetime(1899, 12, 31)  # serials before 1 March 1900 (Excel's 1900 leap day)
+_DATE_TOO_EARLY = dt.datetime(1900, 3, 1)
 
 
 @dataclass(slots=True)
@@ -263,6 +269,7 @@ class WorkbookLoader:
             table.rows.append(tuple(converted))
             table.row_numbers.append(excel_row)
 
+        self._apply_number_formats(source, cfg, table, issues)
         self._apply_formula_policy(source, cfg, table, issues)
         return (
             table,
@@ -322,6 +329,7 @@ class WorkbookLoader:
         table.rows.append(tuple(row))
         table.row_numbers.append(cells[0][0] if cells else start)
         cell_map = {cells[b.index]: (0, ci) for ci, b in enumerate(bindings) if b.index is not None}
+        self._apply_number_formats(source, cfg, table, issues, cell_map)
         self._apply_formula_policy(source, cfg, table, issues, cell_map)
         return table, SheetLoadInfo(cfg.id, info.name, None, 1.0, 1, labels), issues
 
@@ -483,6 +491,74 @@ class WorkbookLoader:
             return None
         return value
 
+    def _apply_number_formats(
+        self,
+        source: WorkbookSource,
+        cfg: SheetConfig,
+        table: SheetTable,
+        issues: list[Issue],
+        cell_map: dict[tuple[int, int], tuple[int, int]] | None = None,
+    ) -> None:
+        """Numbers keep their Excel number format ('0.00' -> 4,76); numbers formatted as dates
+        by mistake (11 shown as 11/01/1900) are reported."""
+        if not table.rows:
+            return
+        auto = {ci for ci, spec in enumerate(cfg.columns) if spec.type is ColumnType.AUTO}
+        per_cell: dict[tuple[int, int], str] = {}
+        per_column: dict[int, str] = {}
+        if cell_map is None:
+            col_pos = {
+                b.index: ci for ci, b in enumerate(table.columns) if b.index is not None and ci in auto
+            }
+            formats = source.number_formats(
+                table.sheet_name, set(col_pos), table.row_numbers[0], table.row_numbers[-1]
+            )
+            per_column = {col_pos[col]: code for col, code in formats.items()}
+        else:
+            wanted = {cell for cell, (_, ci) in cell_map.items() if ci in auto}
+            per_cell = {
+                cell_map[cell]: code for cell, code in source.cell_formats(table.sheet_name, wanted).items()
+            }
+        if per_column or per_cell:
+            for ri, row in enumerate(table.rows):
+                values = list(row)
+                changed = False
+                for ci, value in enumerate(values):
+                    code = per_cell.get((ri, ci)) or per_column.get(ci)
+                    if code and isinstance(value, (int, float)) and not isinstance(value, bool):
+                        values[ci] = with_format(value, code)
+                        changed = True
+                if changed:
+                    table.rows[ri] = tuple(values)
+        reported: set[int] = set()
+        for ri, row in enumerate(table.rows):
+            for ci, value in enumerate(row):
+                if (
+                    ci in reported
+                    or ci not in auto
+                    or not isinstance(value, dt.datetime)
+                    or value >= _DATE_TOO_EARLY
+                ):
+                    continue
+                reported.add(ci)
+                binding = table.columns[ci]
+                number = round((value - _EARLY_EPOCH).total_seconds() / 86400, 6)
+                issues.append(
+                    make_issue(
+                        "excel.number_as_date",
+                        Severity.WARNING,
+                        Category.TYPE,
+                        f"Cell shows the number {V.number_to_text(number)} as a date "
+                        f"({value:%d/%m/%Y}); it is probably a number formatted as a date by mistake",
+                        suggestion="In Excel, set the cell format of this column to Number.",
+                        sheet=table.sheet_name,
+                        row=table.row_numbers[ri] if cell_map is None else None,
+                        column=f"{binding.header} ({binding.letter})",
+                        value=V.number_to_text(number),
+                        shown=f"{value:%d/%m/%Y}",
+                    )
+                )
+
     def _apply_formula_policy(
         self,
         source: WorkbookSource,
@@ -533,6 +609,7 @@ class WorkbookLoader:
                     sheet=table.sheet_name,
                 )
             )
+        self._report_volatile(formulas, locate, table, issues)
         missing_reported = 0
         for (excel_row, col), formula in formulas.items():
             target = locate(excel_row, col)
@@ -575,5 +652,42 @@ class WorkbookLoader:
                     f"sheet '{table.sheet_name}'",
                     sheet=table.sheet_name,
                     count=missing_reported - 500,
+                )
+            )
+
+    @staticmethod
+    def _report_volatile(
+        formulas: dict[tuple[int, int], str],
+        locate: Callable[[int, int], tuple[int, int] | None],
+        table: SheetTable,
+        issues: list[Issue],
+    ) -> None:
+        """Random/clock functions (RANDBETWEEN, NOW, …) give a new value at every recalculation:
+        the documents would not match an earlier print. One warning per column."""
+        found: dict[int, tuple[int, int, str]] = {}  # column -> (count, first row, function)
+        for (excel_row, col), formula in sorted(formulas.items()):
+            match = VOLATILE.search(formula)
+            target = locate(excel_row, col)
+            if match is None or target is None:
+                continue
+            ci = target[1]
+            count, first, function = found.get(ci, (0, excel_row, match.group(1).upper()))
+            found[ci] = (count + 1, first, function)
+        for ci, (count, first, function) in sorted(found.items()):
+            binding = table.columns[ci]
+            issues.append(
+                make_issue(
+                    "excel.volatile_formula",
+                    Severity.WARNING,
+                    Category.FORMULA,
+                    f"{count} cell(s) use {function}(): the value changes every time Excel "
+                    "recalculates, so documents may not match an earlier print",
+                    suggestion="Type the real values (e.g. from the measurement log) instead of "
+                    "random or clock formulas.",
+                    sheet=table.sheet_name,
+                    row=first,
+                    column=f"{binding.header} ({binding.letter})",
+                    function=function,
+                    count=count,
                 )
             )

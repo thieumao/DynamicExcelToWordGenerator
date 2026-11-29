@@ -621,5 +621,9 @@
  "User guide": "Hướng dẫn sử dụng",
  "Step by step, for first-time users.": "Từng bước, dành cho người mới dùng.",
  "📖 How to use DocGen (user guide)": "📖 Xem hướng dẫn sử dụng",
- "Third-party licences": "Giấy phép phần mềm bên thứ ba"
+ "Third-party licences": "Giấy phép phần mềm bên thứ ba",
+ "issue:excel.volatile_formula": "Cột {column} (sheet '{sheet}') có {count} ô dùng hàm {function}(): giá trị đổi mỗi lần Excel tính lại, nên hồ sơ có thể không khớp bản đã in trước đó (ô đầu tiên ở dòng {row})",
+ "hint:excel.volatile_formula": "Nhập số liệu thật (ví dụ theo sổ đo, nhật ký thi công) thay cho công thức ngẫu nhiên hoặc ngày giờ hiện tại.",
+ "issue:excel.number_as_date": "Cột {column} (sheet '{sheet}'): số {value} đang được định dạng thành ngày nên sẽ in ra {shown}",
+ "hint:excel.number_as_date": "Trong Excel, đổi định dạng ô của cột này sang Số (Number)."
 }

@@ -24,6 +24,7 @@ from docxtpl import DocxTemplate, InlineImage
 from jinja2.exceptions import TemplateError
 
 from docgen.domain.data import values as V
+from docgen.domain.data.excel_format import excel_format_of, format_excel_number
 from docgen.domain.diagnostics import Category, Issue, Severity, make_issue
 from docgen.domain.mapping.engine import ImageRef
 from docgen.domain.mapping.expressions import ExpressionError, make_environment
@@ -62,6 +63,11 @@ def _finalizer(tctx: TransformContext) -> Any:
             return value.strftime(tctx.date_format)
         if isinstance(value, dt.time):
             return value.strftime("%H:%M")
+        code = excel_format_of(value)
+        if code is not None:  # as the cell shows it in Excel ('0.00' -> '4,76')
+            text = format_excel_number(value, code, tctx.decimal_separator, tctx.thousands_separator)
+            if text is not None:
+                return text
         if isinstance(value, Decimal):
             decimals = max(0, -value.normalize().as_tuple().exponent)  # type: ignore[operator]
             return format_decimal(value, min(decimals, 6), tctx.decimal_separator, "")

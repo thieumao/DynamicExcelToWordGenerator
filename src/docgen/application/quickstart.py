@@ -33,10 +33,11 @@ from lxml import etree
 
 from docgen.application.workbook import suggest_identifier
 from docgen.domain.data import values as V
+from docgen.domain.data.excel_format import excel_format_of, format_excel_number, with_format
 from docgen.domain.mapping.transforms import DEFAULT_REGISTRY, TransformContext, TransformError
 from docgen.domain.profile.models import MarkerConfig, MarkerStyle, Profile
 from docgen.infrastructure.excel.header_detect import detect_header_row
-from docgen.infrastructure.excel.sources import open_workbook
+from docgen.infrastructure.excel.sources import XlsxSource, column_letter, open_workbook
 from docgen.infrastructure.word.inspector import compile_template
 from docgen.infrastructure.word.spots import SpotOptions, process_spots
 
@@ -49,11 +50,25 @@ PRIMARY_ID = "ds"
 MAX_ROWS = 5000
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 _TEXT_PART = re.compile(r"^word/(document|header\d*|footer\d*)\.xml$")
-_MARKER = re.compile(r"<<\s*([^<>]{1,80}?)\s*>>")
+_MARKER = re.compile(r"<<\s*((?:[^<>\n]|>(?!>)){1,80}?)\s*>>")  # '<<Thép D>18 (kg)>>' too
 _STOP = {"va", "cua", "la", "cac", "nhung"}
 _GENERIC = {"ngay", "thang", "nam", "gio", "phut", "so", "tai", "ten", "ong", "ba", "ongba", "ky", "noi"}
 _CTX = TransformContext()
 _IMAGE_FILE = re.compile(r"\.(png|jpe?g|gif|bmp)$", re.IGNORECASE)
+_CODE_LIKE = re.compile(r"^(?=.*\d)[A-Z0-9][A-Z0-9\-./_]*$")
+_TIME_LIKE = re.compile(r"^\d{1,2}:\d{2}(:\d{2})?$")
+_STRING = re.compile(r'"(?:[^"]|"")*"')
+_REF = re.compile(
+    r"(?<![\w.$'])(?:(?:'((?:[^']|'')+)'|([^\W\d][\w.]*))!)?\$?([A-Z]{1,3})\$?(\d{1,7})(?![\w(])"
+)
+_SEQUENCE_HEADERS = {"stt", "tt", "no", "so tt", "so thu tu"}
+_HEADING = re.compile(r"^(\d+(\.\d+)*[.)]|[a-zđ][.)]|[IVX]+[.)]|[-–+•*])\s*", re.IGNORECASE)
+PRINT_LAYOUT_MERGES = 10
+"""Sheets with this many merged ranges besides their 'Label: value' lines are print pages."""
+MIN_MIXED_INFO = 3
+"""A sheet that also holds other things needs this many 'Label: value' lines to count as
+general information."""
+_TEXT_KINDS = ("text", "date", "time")
 
 
 # --------------------------------------------------------------- workbook
@@ -72,6 +87,23 @@ class SheetPlan:
     links: list[tuple[int, int]] = field(default_factory=list)
     """Lookup sheets: (column of the list, key column of this sheet)."""
     hidden: bool = False
+    raw_headers: list[str] = field(default_factory=list)
+    """Header text as in Excel; ``headers`` are the names shown to the user, which add the
+    group of two-level headers ('Xe 1 ▸ BIỂN SỐ') and keep repeated headers apart."""
+    info_cells: dict[str, tuple[int, int]] = field(default_factory=dict)
+    """label -> (excel row, 0-based column) of its value."""
+    per_row: list[str] = field(default_factory=list)
+    """Labels left out: formulas computed for the row currently selected in Excel only."""
+    all_info: dict[str, tuple[Any, tuple[int, int]]] = field(default_factory=dict)
+    """Every 'label | value' line found (before leaving out per-row values)."""
+    mixed: bool = False
+    """The 'label | value' lines are only part of the sheet (other tables around them)."""
+    quality: float = 1.0
+    """How much the header row looks like real column titles (0..1)."""
+    cross_ratio: float = 0.0
+    """Share of filled cells that are formulas reading other sheets (print layouts)."""
+    merged: int = 0
+    """Number of merged cell ranges (pages laid out for printing have many)."""
 
     @property
     def row_count(self) -> int:
@@ -82,6 +114,8 @@ class SheetPlan:
 class QuickAnalysis:
     path: Path
     sheets: list[SheetPlan]
+    formulas: dict[str, dict[tuple[int, int], str]] = field(default_factory=dict)
+    """sheet -> {(excel row, 0-based column): formula} (xlsx only)."""
 
     @property
     def primary(self) -> SheetPlan | None:
@@ -94,6 +128,7 @@ class QuickAnalysis:
                 sheet.role = role
             elif role == ROLE_LIST and sheet.role == ROLE_LIST:
                 sheet.role = ROLE_IGNORE
+        _drop_per_row_values(self)
         _detect_links(self)
 
 
@@ -101,26 +136,141 @@ def _filled(row: Sequence[Any]) -> list[tuple[int, Any]]:
     return [(i, v) for i, v in enumerate(row) if not V.is_empty(v)]
 
 
-def _key_value_pairs(rows: Sequence[Sequence[Any]]) -> dict[str, Any] | None:
-    """label -> value when the sheet looks like 'label | value' lines, else None."""
-    lines = [f for f in (_filled(r) for r in rows) if f]
+def _key_value_pairs(
+    rows: Sequence[Sequence[Any]], *, mixed: bool = True, table_row: int | None = None
+) -> tuple[dict[str, Any], dict[str, tuple[int, int]]] | None:
+    """label -> value (and the value's cell) when the sheet has 'label | value' lines, else None.
+
+    Either the whole sheet is made of such lines, or – in sheets that also hold other tables –
+    at least three lines have a label ending with ':' ('Dự án:', 'Gói thầu:').
+    """
+    lines = [(r, f) for r, f in ((i + 1, _filled(row)) for i, row in enumerate(rows)) if f]
     pairs: dict[str, Any] = {}
+    cells: dict[str, tuple[int, int]] = {}
     shaped = 0
-    for filled in lines:
+    for excel_row, filled in lines:
         if isinstance(filled[0][1], str) and 2 <= len(filled) <= 3:
             shaped += 1
             label = filled[0][1].strip().rstrip(":：").strip()
             if label and label not in pairs:
                 pairs[label] = filled[1][1]
-    if shaped >= 2 and shaped >= 0.6 * len(lines) and max(len(f) for f in lines) <= 4:
-        return pairs
-    return None
+                cells[label] = (excel_row, filled[1][0])
+    if shaped >= 2 and shaped >= 0.6 * len(lines) and max(len(f) for _, f in lines) <= 4:
+        return pairs, cells
+    if not mixed:
+        return None
+    pairs, cells = {}, {}
+    for excel_row, filled in lines:
+        if table_row is not None and excel_row >= table_row:
+            break  # 'Cát vàng: | kg | 803' inside a table is a table line, not general information
+        first = filled[0][1]
+        if (
+            isinstance(first, str)
+            and first.strip().endswith((":", "："))
+            and len(filled) >= 2
+            and not _HEADING.match(first.strip())
+        ):
+            label = first.strip().rstrip(":：").strip()
+            if label and label not in pairs:
+                pairs[label] = filled[1][1]
+                cells[label] = (excel_row, filled[1][0])
+    return (pairs, cells) if len(pairs) >= MIN_MIXED_INFO else None
+
+
+def _numbers(values: Sequence[Any]) -> list[float]:
+    return [float(v) for v in values if isinstance(v, (int, float, Decimal)) and not isinstance(v, bool)]
 
 
 def _is_sequence(values: list[Any]) -> bool:
-    """1, 2, 3 … (an 'STT' column) – never a code to look up."""
-    numbers = [v for v in values if isinstance(v, (int, float)) and not isinstance(v, bool)]
-    return len(numbers) == len(values) and [int(n) for n in numbers] == list(range(1, len(numbers) + 1))
+    """1, 2, 3 … (an 'STT' column, maybe with a 'Tổng' line) – never a code to look up."""
+    numbers = _numbers(values)
+    if len(numbers) < 2 or len(numbers) < 0.8 * len(values):
+        return False
+    return [int(n) for n in numbers if n.is_integer()] == list(range(1, len(numbers) + 1))
+
+
+def _data_like(cell: Any) -> bool:
+    """A header cell that is really a value: a number, a date, a time or a code ('C10-T8T')."""
+    if isinstance(cell, bool):
+        return False
+    if isinstance(cell, (int, float, Decimal, dt.date, dt.time)):
+        return True
+    text = str(cell).strip()
+    return bool(_CODE_LIKE.match(text) or _TIME_LIKE.match(text))
+
+
+def _header_quality(raw_header: Sequence[Any], labels: list[str], rows: Sequence[Sequence[Any]]) -> float:
+    """1.0 for a row of real column titles; low when the 'header' is a row of data."""
+    named = [i for i, label in enumerate(labels) if label]
+    if len(named) < 2:
+        return 0.0
+    bad = 0
+    for i in named:
+        cell = raw_header[i] if i < len(raw_header) else None
+        if _data_like(cell):
+            bad += 1
+        elif str(cell).strip() in {str(v).strip() for v in _column(rows[:50], i)}:
+            bad += 1  # the same text again below: a value, not a title
+    duplicates = len(named) - len({V.normalize_label(labels[i]) for i in named})
+    return max(0.0, (len(named) - bad - duplicates) / len(named))
+
+
+def name_headers(raw: Sequence[Sequence[Any]], header_row: int) -> tuple[list[str], list[str]]:
+    """(Excel header texts, names shown to the user) for the header row *header_row* (1-based).
+
+    * '- độ nhớt (s)' after 'Bentonite trước hạ lồng - tỷ trọng' becomes
+      'Bentonite trước hạ lồng - độ nhớt (s)';
+    * groups written in the row above ('Xe 1', 'Xe 2', …) prefix their columns:
+      'Xe 1 ▸ BIỂN SỐ', 'Xe 2 ▸ BIỂN SỐ';
+    * headers still repeated get ' (2)', ' (3)'.
+    """
+    raw_headers = ["" if V.is_empty(v) else str(v).strip() for v in raw[header_row - 1]]
+    while raw_headers and not raw_headers[-1]:
+        raw_headers.pop()
+    labels = list(raw_headers)
+    base: str | None = None
+    for c, header in enumerate(labels):
+        if not header:
+            continue
+        if header[0] in "-–" and base:
+            labels[c] = f"{base} - {header.lstrip('-– ').strip()}"
+        else:
+            base = header.rsplit(" - ", 1)[0].strip() if " - " in header else header
+    if header_row >= 2:
+        above = raw[header_row - 2]
+        marks = [(i, str(v).strip()) for i, v in enumerate(above) if i < len(labels) and not V.is_empty(v)]
+        named = sum(1 for h in labels if h)
+        if 2 <= len(marks) <= 0.6 * named and all(labels[i] for i, _ in marks):
+            width: int | None = None
+            for k, (start, group) in enumerate(marks):
+                last = start + width if width else len(labels)
+                end = marks[k + 1][0] if k + 1 < len(marks) else last
+                for c in range(start, min(end, len(labels))):
+                    if labels[c]:
+                        labels[c] = f"{group} ▸ {labels[c]}"
+                width = end - start
+    seen: dict[str, int] = {}
+    for c, label in enumerate(labels):
+        if not label:
+            continue
+        key = V.normalize_label(label)
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            labels[c] = f"{label} ({seen[key]})"
+    return raw_headers, labels
+
+
+def _references(formula: str) -> list[tuple[str | None, int, int]]:
+    """Cells a formula reads: (sheet name or None for its own sheet, excel row, 0-based column)."""
+    text = _STRING.sub('""', formula)
+    found = []
+    for quoted, plain, col, row in _REF.findall(text):
+        sheet = quoted.replace("''", "'") if quoted else (plain or None)
+        index = 0
+        for ch in col:
+            index = index * 26 + ord(ch) - 64
+        found.append((sheet, int(row), index - 1))
+    return found
 
 
 def _column(rows: Sequence[Sequence[Any]], index: int) -> list[Any]:
@@ -135,12 +285,19 @@ def _detect_links(analysis: QuickAnalysis) -> None:
         return
     taken: set[int] = set()
     candidates = [
-        s for s in analysis.sheets if s is not primary and s.role in (ROLE_LOOKUP, ROLE_IGNORE, ROLE_INFO)
+        s
+        for s in analysis.sheets
+        if s is not primary
+        and s.role in (ROLE_LOOKUP, ROLE_IGNORE, ROLE_INFO)
+        and s.quality >= 0.5
+        and s.cross_ratio <= 0.3
     ]
     for ci, header in enumerate(primary.headers):
         values = _column(primary.rows, ci)
         if not header or len(values) < min(2, len(primary.rows)) or _is_sequence(values):
             continue
+        # numbers (lengths), dates and times only link through a column of the same name
+        numeric = all(not isinstance(v, str) for v in values)
         wanted = {V.canonical_key(v, casefold=True) for v in values}
         best: tuple[float, SheetPlan, int] | None = None
         for sheet in candidates:
@@ -149,6 +306,10 @@ def _detect_links(analysis: QuickAnalysis) -> None:
             for ki, key_header in enumerate(sheet.headers):
                 keys = _column(sheet.rows, ki)
                 if not key_header or not keys or _is_sequence(keys):
+                    continue
+                if V.normalize_label(key_header, accents=True) in _SEQUENCE_HEADERS:
+                    continue
+                if numeric and similarity(header, key_header) < 0.8:
                     continue
                 key_set = {V.canonical_key(k, casefold=True) for k in keys}
                 if len(key_set) < 0.9 * len(keys):
@@ -169,35 +330,178 @@ def _detect_links(analysis: QuickAnalysis) -> None:
 def analyze_workbook(path: Path, *, max_rows: int = MAX_ROWS) -> QuickAnalysis:
     source = open_workbook(path)
     sheets: list[SheetPlan] = []
+    formulas: dict[str, dict[tuple[int, int], str]] = {}
     try:
         for info in source.sheets():
             raw = [tuple(r) for r in islice(source.iter_rows(info.name, 1, max_rows), max_rows)]
+            width = max((len(r) for r in raw), default=0)
+            if source.supports_formulas and width:
+                formulas[info.name] = source.formula_cells(info.name, set(range(width)), 1, len(raw))
             detection = detect_header_row([list(r) for r in raw[:30]])
             headers: list[str] = []
+            raw_headers: list[str] = []
             rows: list[tuple[Any, ...]] = []
+            quality = 0.0
             if detection.row is not None:
-                headers = ["" if V.is_empty(v) else str(v).strip() for v in raw[detection.row - 1]]
-                while headers and not headers[-1]:
-                    headers.pop()
+                raw_headers, headers = name_headers(raw, detection.row)
                 rows = [r for r in raw[detection.row :] if _filled(r)]
-            pairs = _key_value_pairs(raw)
+                quality = _header_quality(raw[detection.row - 1], headers, rows)
+                columns = {i for i, h in enumerate(headers) if h}
+                if rows and columns:
+                    formats = source.number_formats(info.name, columns, detection.row + 1, len(raw))
+                    if formats:
+                        rows = [tuple(with_format(v, formats.get(i)) for i, v in enumerate(r)) for r in rows]
+            found = _key_value_pairs(raw, table_row=detection.row if quality >= 0.5 else None)
+            pairs, cells = found or ({}, {})
+            mixed = bool(pairs) and _key_value_pairs(raw, mixed=False) is None
+            if pairs:
+                formats_kv = source.cell_formats(info.name, set(cells.values()))
+                for label, cell in cells.items():
+                    if cell in formats_kv:
+                        pairs[label] = with_format(pairs[label], formats_kv[cell])
+            filled_cells = sum(len(_filled(r)) for r in raw) or 1
+            sheet_formulas = formulas.get(info.name, {})
+            cross = sum(
+                1
+                for text in sheet_formulas.values()
+                if any(ref[0] not in (None, info.name) for ref in _references(text))
+            )
+            merged = source.merged_count(info.name) if isinstance(source, XlsxSource) else 0
+            if mixed and merged >= PRINT_LAYOUT_MERGES:
+                pairs, cells = {}, {}  # 'Label: value' lines of a page laid out for printing
             sheet = SheetPlan(
-                info.name, ROLE_IGNORE, detection.row, headers, rows, pairs or {}, hidden=info.hidden
+                info.name,
+                ROLE_IGNORE,
+                detection.row,
+                headers,
+                rows,
+                pairs,
+                hidden=info.hidden,
+                raw_headers=raw_headers,
+                info_cells=dict(cells),
+                all_info={label: (value, cells[label]) for label, value in pairs.items()},
+                mixed=mixed,
+                quality=quality,
+                cross_ratio=cross / filled_cells,
+                merged=merged,
             )
             sheets.append(sheet)
     finally:
         source.close()
     analysis = QuickAnalysis(path, sheets)
     tables = [s for s in sheets if not s.hidden and len([h for h in s.headers if h]) >= 2 and s.rows]
-    # the list: the biggest table that is not a 'label | value' sheet (fall back to any table)
-    pool = [s for s in tables if not s.info] or tables
-    if pool:
+    # the list: the biggest table with real column titles and a column naming each row, that is
+    # neither a print layout computed from other sheets, nor a 'label | value' sheet, nor the
+    # details of another table (several rows per pile in 'Nhật ký khoan')
+    details = {a.name for a in tables for b in tables if a is not b and _detail_link(a, b) is not None}
+    scored = [
+        (_list_score(s), s)
+        for s in tables
+        if not s.info and s.name not in details and _identifier_column(s) is not None
+    ]
+    scored = [item for item in scored if item[0] > 0]
+    if scored:
+        max(scored, key=lambda item: (item[0], len(item[1].headers)))[1].role = ROLE_LIST
+    elif tables:
+        pool = [s for s in tables if not s.info] or tables
         max(pool, key=lambda s: (s.row_count, len(s.headers))).role = ROLE_LIST
     for sheet in sheets:
         if sheet.role != ROLE_LIST and sheet.info and not sheet.hidden:
             sheet.role = ROLE_INFO
+    analysis.formulas = formulas
+    _drop_per_row_values(analysis)
     _detect_links(analysis)
     return analysis
+
+
+def _identifier_column(sheet: SheetPlan) -> int | None:
+    """A column naming each row: filled on (nearly) every row, all different, not 1, 2, 3 …"""
+    for i, header in enumerate(sheet.headers):
+        if not header:
+            continue
+        values = _column(sheet.rows, i)
+        if len(values) < max(1, 0.9 * sheet.row_count) or _is_sequence(values):
+            continue
+        if len(_numbers(values)) == len(values):
+            continue
+        if len({V.canonical_key(v, casefold=True) for v in values}) == len(values):
+            return i
+    return None
+
+
+def _detail_link(child: SheetPlan, parent: SheetPlan) -> tuple[int, int] | None:
+    """(column of *child*, column of *parent*) when *child* holds several rows per row of
+    *parent*: same column title, every value found in the parent, where it names one row."""
+    for ci, header in enumerate(child.headers):
+        if not header:
+            continue
+        values = _column(child.rows, ci)
+        keys = [V.canonical_key(v, casefold=True) for v in values]
+        if len(keys) < 2 or len(set(keys)) == len(keys):
+            continue  # no repeats: not several rows per parent row
+        for pi, parent_header in enumerate(parent.headers):
+            if not parent_header or V.normalize_label(parent_header) != V.normalize_label(header):
+                continue
+            parent_values = _column(parent.rows, pi)
+            parent_keys = {V.canonical_key(v, casefold=True) for v in parent_values}
+            if len(parent_keys) != len(parent_values):
+                continue  # the parent column does not name one row each
+            if len(set(keys) & parent_keys) >= 0.9 * len(set(keys)):
+                return ci, pi
+    return None
+
+
+def _list_score(sheet: SheetPlan) -> float:
+    if sheet.quality < 0.5:
+        return 0.0
+    score = sheet.row_count * sheet.quality
+    if sheet.cross_ratio > 0.3:
+        score *= 0.1  # mostly formulas reading other sheets: a page laid out for printing
+    return score
+
+
+def _drop_per_row_values(analysis: QuickAnalysis) -> None:
+    """Leave out 'general' values computed by formulas for one row of the list only.
+
+    Workbooks made for printing one row at a time pick that row with a formula
+    (``INDEX('DS COC'!…, DATA!H2)``); such a value is right for the selected row only.
+    A value is left out when its formula reads the list sheet, or reads a cell (of any sheet)
+    whose formula does, directly or not.
+    """
+    primary = analysis.primary
+    for sheet in analysis.sheets:
+        sheet.per_row = []
+        sheet.info = {label: value for label, (value, _) in sheet.all_info.items()}
+        sheet.info_cells = {label: cell for label, (_, cell) in sheet.all_info.items()}
+    if primary is None or not analysis.formulas:
+        return
+    # cells computed from the list sheet, directly or through other formula cells
+    refs = {
+        (name, *cell): [(ref[0] or name, ref[1], ref[2]) for ref in _references(text)]
+        for name, cells in analysis.formulas.items()
+        for cell, text in cells.items()
+    }
+    tainted = {cell for cell, found in refs.items() if any(ref[0] == primary.name for ref in found)}
+    changed = True
+    while changed:
+        changed = False
+        for cell, found in refs.items():
+            if cell not in tainted and any(ref in tainted for ref in found):
+                tainted.add(cell)
+                changed = True
+    for sheet in analysis.sheets:
+        if not sheet.info:
+            continue
+        for label, (row, col) in list(sheet.info_cells.items()):
+            if (sheet.name, row, col) in tainted:
+                sheet.per_row.append(label)
+                del sheet.info[label]
+                del sheet.info_cells[label]
+        if sheet.mixed and len(sheet.info) < max(MIN_MIXED_INFO, len(sheet.per_row)):
+            # a page laid out for printing one row: its 'Label: value' lines are not general
+            sheet.info, sheet.info_cells, sheet.per_row = {}, {}, []
+        if not sheet.info and sheet.role == ROLE_INFO:
+            sheet.role = ROLE_IGNORE
 
 
 # ----------------------------------------------------------------- values
@@ -214,6 +518,8 @@ class ValueOption:
     """Other ways the value may be called in a Word file (for suggestions)."""
     base: bool = True
     """False for derived variants (date parts, numbers in words): created only when used."""
+    kind: str = "text"
+    """text | date | time | integer | number | image (what the value is written as)."""
 
 
 @dataclass(slots=True)
@@ -255,6 +561,13 @@ def _sample(value: Any, transforms: Sequence[Any]) -> str:
         return value.strftime("%d/%m/%Y")
     if isinstance(value, dt.time):
         return value.strftime("%H:%M")
+    code = excel_format_of(value)
+    if code is not None:
+        text = format_excel_number(value, code, _CTX.decimal_separator, _CTX.thousands_separator)
+        if text is not None:
+            return text
+    if isinstance(value, float):
+        return V.number_to_text(value).replace(".", _CTX.decimal_separator)
     return V.to_text(value)[:80]
 
 
@@ -266,9 +579,32 @@ def _variants(
     kind = _kind(values)
     words = "ngày %d tháng %m năm %Y"
     out: list[ValueOption] = []
+
+    def variant(suffix: str, text: str, transforms: list[Any], extra: tuple[str, ...], kind_: str) -> None:
+        out.append(
+            ValueOption(
+                f"{path}_{suffix}",
+                f"{label} {text}",
+                group,
+                _sample(first, transforms),
+                {**rule, "transforms": transforms},
+                tuple(f"{n} {e}" for n in (label, *names) for e in extra),
+                base=False,
+                kind=kind_,
+            )
+        )
+
     if kind == "image":
         out.append(
-            ValueOption(path, f"{label} (ảnh)", group, _sample(first, []), {**rule, "type": "image"}, names)
+            ValueOption(
+                path,
+                f"{label} (ảnh)",
+                group,
+                _sample(first, []),
+                {**rule, "type": "image"},
+                names,
+                kind="image",
+            )
         )
     elif kind == "date":
         out.append(
@@ -279,6 +615,7 @@ def _variants(
                 _sample(first, ["format_date"]),
                 {**rule, "transforms": ["format_date"]},
                 names,
+                kind="date",
             )
         )
         for suffix, text, fmt, extra in (
@@ -287,18 +624,16 @@ def _variants(
             ("thang", "– tháng", "%m", ("tháng",)),
             ("nam", "– năm", "%Y", ("năm",)),
         ):
-            transforms = [{"format_date": {"format": fmt}}]
-            out.append(
-                ValueOption(
-                    f"{path}_{suffix}",
-                    f"{label} {text}",
-                    group,
-                    _sample(first, transforms),
-                    {**rule, "transforms": transforms},
-                    tuple(f"{n} {e}" for n in (label, *names) for e in extra),
-                    base=False,
-                )
-            )
+            variant(suffix, text, [{"format_date": {"format": fmt}}], extra, "date")
+        before = {"add_days": {"days": -1}}
+        variant("hom_truoc", "– ngày hôm trước", [before, "format_date"], ("hôm trước",), "date")
+        variant(
+            "hom_truoc_bang_chu",
+            "– ngày hôm trước (ngày … tháng … năm …)",
+            [before, {"format_date": {"format": words}}],
+            ("hôm trước bằng chữ",),
+            "date",
+        )
     elif kind == "time":
         out.append(
             ValueOption(
@@ -308,50 +643,31 @@ def _variants(
                 _sample(first, ["format_time"]),
                 {**rule, "transforms": ["format_time"]},
                 names,
+                kind="time",
             )
         )
-        transforms = [{"format_time": {"format": "%H giờ %M"}}]
-        out.append(
-            ValueOption(
-                f"{path}_gio",
-                f"{label} (08 giờ 30)",
-                group,
-                _sample(first, transforms),
-                {**rule, "transforms": transforms},
-                tuple(f"{n} giờ" for n in (label, *names)),
-                base=False,
-            )
-        )
+        time_styles: list[tuple[str, str, str, tuple[str, ...]]] = [
+            ("gio", "(08 giờ 30)", "%H giờ %M", ("giờ",)),
+            ("gio_phut", "(08 giờ 30 phút)", "%H giờ %M phút", ("giờ phút",)),
+            ("h", "(08h 30')", "%Hh %M'", ("h",)),
+            ("h_lien", "(08h30')", "%Hh%M'", ()),
+        ]
+        for suffix, text, fmt, also in time_styles:
+            variant(suffix, text, [{"format_time": {"format": fmt}}], also, "time")
     else:
-        out.append(ValueOption(path, label, group, _sample(first, []), dict(rule), names))
+        out.append(ValueOption(path, label, group, _sample(first, []), dict(rule), names, kind=kind))
         if kind in ("integer", "number") and any(
             abs(float(v)) >= 1000 for v in values[:200] if not V.is_empty(v)
         ):
-            words_rule = [{"number_to_words_vi": {"capitalize": True}}]
-            out.append(
-                ValueOption(
-                    f"{path}_bang_chu",
-                    f"{label} (bằng chữ)",
-                    group,
-                    _sample(first, words_rule),
-                    {**rule, "transforms": words_rule},
-                    tuple(f"{n} bằng chữ" for n in (label, *names)),
-                    base=False,
-                )
+            variant(
+                "bang_chu",
+                "(bằng chữ)",
+                [{"number_to_words_vi": {"capitalize": True}}],
+                ("bằng chữ",),
+                "text",
             )
             if kind == "integer":
-                grouped = [{"format_number": {"decimals": 0}}]
-                out.append(
-                    ValueOption(
-                        f"{path}_phan_cach",
-                        f"{label} (1.234.567)",
-                        group,
-                        _sample(first, grouped),
-                        {**rule, "transforms": grouped},
-                        (),
-                        base=False,
-                    )
-                )
+                variant("phan_cach", "(1.234.567)", [{"format_number": {"decimals": 0}}], (), "text")
     return out
 
 
@@ -399,15 +715,15 @@ def value_options(analysis: QuickAnalysis) -> list[ValueOption]:
                 values = _column(primary.rows, i)
                 options += _variants(f"dong.{cid}", header, "Danh sách", {"source": cid}, values, ())
     used_info: set[str] = set()
-    for sheet in analysis.sheets:
-        if sheet.role != ROLE_INFO:
-            continue
+    info_sheets = [s for s in analysis.sheets if s.role == ROLE_INFO]
+    for sheet in info_sheets:
+        group = "Thông tin chung" if len(info_sheets) == 1 else f"Thông tin chung – {sheet.name}"
         sid = parts.sheet_ids[sheet.name]
         for i, (label, value) in enumerate(sheet.info.items()):
             cid = parts.column_ids[(sheet.name, i)]
             path = f"chung.{cid}" if cid not in used_info else f"chung.{sid}_{cid}"
             used_info.add(cid)
-            options += _variants(path, label, "Thông tin chung", {"path": f"r_{sid}.{cid}"}, [value], ())
+            options += _variants(path, label, group, {"path": f"r_{sid}.{cid}"}, [value], ())
     if primary is not None:
         for sheet in analysis.sheets:
             if sheet.role != ROLE_LOOKUP:
@@ -416,6 +732,7 @@ def value_options(analysis: QuickAnalysis) -> list[ValueOption]:
                 pcid = parts.column_ids[(primary.name, ci)]
                 code_header = primary.headers[ci]
                 about = _strip_code_word(code_header)
+                same_key = V.normalize_label(code_header) == V.normalize_label(sheet.headers[ki])
                 index = {
                     V.canonical_key(r[ki], casefold=True): r
                     for r in sheet.rows
@@ -431,11 +748,13 @@ def value_options(analysis: QuickAnalysis) -> list[ValueOption]:
                     sample_values += _column(sheet.rows, xi)
                     options += _variants(
                         f"tra.{pcid}.{xid}",
-                        f"{code_header} ▸ {header}",
-                        f"Tra cứu theo {code_header}",
+                        # one more row per pile in another sheet ('Lịch nghiệm thu'): name it by
+                        # the sheet; a code looked up elsewhere ('Mã giám sát'): by the code
+                        f"{sheet.name} ▸ {header}" if same_key else f"{code_header} ▸ {header}",
+                        sheet.name if same_key else f"Tra cứu theo {code_header}",
                         {"path": f"r_{pcid}.{xid}"},
                         sample_values,
-                        (f"{header} {about}", f"{header} của {about}"),
+                        (header,) if same_key else (f"{header} {about}", f"{header} của {about}"),
                     )
     return options
 
@@ -607,12 +926,14 @@ def build_profile(
         sid = parts.sheet_ids.get(sheet.name)
         if sid is None:
             continue
-        labels = list(sheet.info) if sheet.role == ROLE_INFO else sheet.headers
-        columns = [
-            {"id": parts.column_ids[(sheet.name, i)], "header": label, "required": False}
-            for i, label in enumerate(labels)
-            if (sheet.name, i) in parts.column_ids
-        ]
+        if sheet.role == ROLE_INFO:
+            columns = [
+                {"id": parts.column_ids[(sheet.name, i)], "header": label, "required": False}
+                for i, label in enumerate(sheet.info)
+                if (sheet.name, i) in parts.column_ids
+            ]
+        else:
+            columns = _table_columns(sheet, parts)
         config: dict[str, Any] = {"id": sid, "match": {"name": sheet.name}, "columns": columns}
         if sheet.role == ROLE_INFO:
             config["layout"] = "key_value"
@@ -633,9 +954,28 @@ def build_profile(
                     }
                 )
     fields = [{"name": o.path, **o.rule} for o in options.values() if o.base or o.path in used]
+    upper_fields: set[str] = set()
     templates: list[dict[str, Any]] = []
     taken: set[str] = set()
     for choice in words:
+        bindings = dict(choice.bindings)
+        kinds = {i.name: i.kind for i in choice.scan.inputs}
+        for input_name, path in choice.bindings.items():
+            option = options[path]
+            if (
+                kinds.get(input_name) == "marker"
+                and _is_upper(input_name)
+                and option.kind in _TEXT_KINDS
+                and not _is_upper(option.label)
+            ):
+                # '<<TÊN CỌC>>' written in capitals: the value is written in capitals too
+                upper = f"{path}_in_hoa"
+                if upper not in upper_fields:
+                    upper_fields.add(upper)
+                    rule = dict(option.rule)
+                    rule["transforms"] = [*rule.get("transforms", []), "upper"]
+                    fields.append({"name": upper, **rule})
+                bindings[input_name] = upper
         tid = suggest_identifier(Path(choice.file).stem, taken)
         templates.append(
             {
@@ -646,7 +986,7 @@ def build_profile(
                     "open": choice.scan.open,
                     "close": choice.scan.close,
                 },
-                "bindings": dict(choice.bindings),
+                "bindings": bindings,
                 "missing_placeholder": "empty",  # unmatched inputs were left empty on purpose
             }
         )
@@ -674,6 +1014,33 @@ def build_profile(
     return Profile.model_validate(data)
 
 
+def _is_upper(text: str) -> bool:
+    letters = [ch for ch in text if ch.isalpha()]
+    return bool(letters) and all(ch.isupper() for ch in letters)
+
+
+def _table_columns(sheet: SheetPlan, parts: ProfileParts) -> list[dict[str, Any]]:
+    """Columns found by their Excel header; repeated headers ('BIỂN SỐ' of Xe 1…Xe 5) also by
+    their column letter."""
+    raw = sheet.raw_headers or sheet.headers
+    counts: dict[str, int] = {}
+    for header in raw:
+        if header:
+            key = V.normalize_label(header)
+            counts[key] = counts.get(key, 0) + 1
+    columns: list[dict[str, Any]] = []
+    for i, label in enumerate(sheet.headers):
+        cid = parts.column_ids.get((sheet.name, i))
+        if not cid:
+            continue
+        header = raw[i] if i < len(raw) and raw[i] else label
+        column: dict[str, Any] = {"id": cid, "header": header, "required": False}
+        if counts.get(V.normalize_label(header), 0) > 1:
+            column["position"] = column_letter(i)
+        columns.append(column)
+    return columns
+
+
 def default_name(analysis: QuickAnalysis) -> str:
     """The project name when the workbook has one ('Tên công trình'), else the file name."""
     for sheet in analysis.sheets:
@@ -695,6 +1062,13 @@ def describe(analysis: QuickAnalysis) -> list[str]:
             lines.append(
                 f"Sheet '{sheet.name}': thông tin chung ({len(sheet.info)} mục), dùng cho mọi tài liệu."
             )
+            if sheet.per_row:
+                shown = ", ".join(f"'{label}'" for label in sheet.per_row[:4])
+                more = "…" if len(sheet.per_row) > 4 else ""
+                lines.append(
+                    f"   Bỏ qua {shown}{more}: công thức chỉ đúng cho dòng đang chọn trong Excel "
+                    "(nên lấy giá trị này từ sheet danh sách)."
+                )
         elif sheet.role == ROLE_LOOKUP and analysis.primary is not None:
             cols = ", ".join(f"'{analysis.primary.headers[ci]}'" for ci, _ in sheet.links)
             lines.append(f"Sheet '{sheet.name}': bảng tra cứu theo cột {cols}.")

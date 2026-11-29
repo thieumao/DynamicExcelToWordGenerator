@@ -94,12 +94,15 @@ def sanitize_text(value: str) -> str:
 
 
 def number_to_text(value: int | float | Decimal) -> str:
-    """Render a number without float noise: 101.0 -> '101', 0.1 + 0.2 -> '0.3'."""
+    """Render a number without float noise: 101.0 -> '101', 0.1 + 0.2 -> '0.3'.
+
+    Floats keep at most 15 significant digits, like Excel: 4.760000000000001 -> '4.76'.
+    """
     if isinstance(value, bool):
         return "true" if value else "false"
     if isinstance(value, int):
-        return str(value)
-    dec = Decimal(repr(value)) if isinstance(value, float) else value
+        return str(int(value))
+    dec = Decimal(format(value, ".15g")) if isinstance(value, float) else value
     if dec == dec.to_integral_value():
         return str(dec.quantize(Decimal(1)))
     text = format(dec.normalize(), "f")

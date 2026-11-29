@@ -51,6 +51,12 @@ class WorkbookSource(Protocol):
 
     def full_calc_on_load(self) -> bool: ...
 
+    def number_formats(
+        self, sheet: str, columns: set[int], min_row: int, max_row: int | None, *, limit: int = 200
+    ) -> dict[int, str]: ...
+
+    def cell_formats(self, sheet: str, cells: set[tuple[int, int]]) -> dict[tuple[int, int], str]: ...
+
     def close(self) -> None: ...
 
 
@@ -108,6 +114,68 @@ class XlsxSource:
         if member is None:
             return {}
         return scan_formula_cells(self.path, member, columns, min_row, max_row)
+
+    def number_formats(
+        self, sheet: str, columns: set[int], min_row: int, max_row: int | None, *, limit: int = 200
+    ) -> dict[int, str]:
+        """The usual number format of the numeric cells of each column (first *limit* rows).
+
+        Only formats other than 'General' are returned; they decide how numbers are written
+        in the documents ('0.00' -> 4,76).
+        """
+        if not columns:
+            return {}
+        ws = self._wb[sheet]
+        last = min_row + limit - 1 if max_row is None else min(max_row, min_row + limit - 1)
+        counts: dict[int, dict[str, int]] = {}
+        for row in ws.iter_rows(min_row=min_row, max_row=last):
+            for col in columns:
+                if col >= len(row):
+                    continue
+                cell = row[col]
+                value = getattr(cell, "value", None)
+                if isinstance(value, bool) or not isinstance(value, (int, float)):
+                    continue
+                code = getattr(cell, "number_format", None) or "General"
+                per = counts.setdefault(col, {})
+                per[code] = per.get(code, 0) + 1
+        result: dict[int, str] = {}
+        for col, per in counts.items():
+            code = max(per.items(), key=lambda kv: kv[1])[0]
+            if code.strip().lower() not in ("general", "@", ""):
+                result[col] = code
+        return result
+
+    def merged_count(self, sheet: str) -> int:
+        """How many merged cell ranges the sheet has (read from its XML without parsing)."""
+        member = self._sheet_members().get(sheet)
+        if member is None:
+            return 0
+        count = 0
+        tail = b""
+        with zipfile.ZipFile(self.path) as zf, zf.open(member) as fh:
+            while chunk := fh.read(1 << 20):
+                data = tail + chunk
+                # tags ending in the new chunk (those inside the tail were counted before)
+                count += sum(1 for m in _MERGE_TAG.finditer(data) if m.end() > len(tail))
+                tail = data[-16:]
+        return count
+
+    def cell_formats(self, sheet: str, cells: set[tuple[int, int]]) -> dict[tuple[int, int], str]:
+        """Number formats of single cells ((excel row, 0-based column) -> format)."""
+        if not cells:
+            return {}
+        ws = self._wb[sheet]
+        first, last = min(r for r, _ in cells), max(r for r, _ in cells)
+        result: dict[tuple[int, int], str] = {}
+        for offset, row in enumerate(ws.iter_rows(min_row=first, max_row=last)):
+            excel_row = first + offset
+            for col in (c for r, c in cells if r == excel_row):
+                if col < len(row):
+                    code = getattr(row[col], "number_format", None)
+                    if code and code.strip().lower() not in ("general", "@"):
+                        result[(excel_row, col)] = code
+        return result
 
     def _sheet_members(self) -> dict[str, str]:
         if self._members is None:
@@ -209,6 +277,14 @@ class XlsSource:
     ) -> dict[tuple[int, int], str]:
         return {}
 
+    def number_formats(
+        self, sheet: str, columns: set[int], min_row: int, max_row: int | None, *, limit: int = 200
+    ) -> dict[int, str]:
+        return {}
+
+    def cell_formats(self, sheet: str, cells: set[tuple[int, int]]) -> dict[tuple[int, int], str]:
+        return {}
+
     def full_calc_on_load(self) -> bool:
         return False
 
@@ -290,6 +366,14 @@ class CsvSource:
     ) -> dict[tuple[int, int], str]:
         return {}
 
+    def number_formats(
+        self, sheet: str, columns: set[int], min_row: int, max_row: int | None, *, limit: int = 200
+    ) -> dict[int, str]:
+        return {}
+
+    def cell_formats(self, sheet: str, cells: set[tuple[int, int]]) -> dict[tuple[int, int], str]:
+        return {}
+
     def full_calc_on_load(self) -> bool:
         return False
 
@@ -340,6 +424,7 @@ def _split_ref(ref: str) -> tuple[int, int]:
 
 
 _F_TAG = re.compile(rb"<(?:\w+:)?f[ >/]")
+_MERGE_TAG = re.compile(rb"<(?:\w+:)?mergeCell[ >/]")
 
 
 def _has_formula_tags(zf: zipfile.ZipFile, member: str) -> bool:
@@ -360,6 +445,7 @@ def scan_formula_cells(
     from lxml import etree
 
     found: dict[tuple[int, int], str] = {}
+    shared: dict[str, str] = {}
     with zipfile.ZipFile(path) as zf:
         if not _has_formula_tags(zf, member):
             return found  # common case: plain data sheets skip the XML parse entirely
@@ -381,14 +467,23 @@ def scan_formula_cells(
             ref = el.get("r")
             if not ref:
                 continue
+            for child in el:
+                if _local(child.tag) == "f" and child.get("t") == "shared" and child.text:
+                    shared[child.get("si", "")] = child.text
             row, col = _split_ref(ref)
             if row < min_row or (max_row is not None and row > max_row) or col not in columns:
                 continue
             formula = next((child for child in el if _local(child.tag) == "f"), None)
             if formula is not None:
                 text = formula.text or ""
-                found[(row, col)] = f"={text}" if text else "=(shared formula)"
+                found[(row, col)] = f"={text}" if text else _shared_text(shared, formula.get("si"))
     return found
+
+
+def _shared_text(shared: dict[str, str], si: str | None) -> str:
+    """A shared-formula child: the master's formula (same functions, other references)."""
+    master = shared.get(si or "")
+    return f"=(shared formula) {master}" if master else "=(shared formula)"
 
 
 def detect_format(path: Path) -> str:

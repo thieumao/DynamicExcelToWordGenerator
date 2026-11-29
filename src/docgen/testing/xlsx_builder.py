@@ -6,9 +6,10 @@ import re
 import shutil
 import tempfile
 import zipfile
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
+from xml.sax.saxutils import escape as xml_escape
 
 from openpyxl import Workbook
 
@@ -108,9 +109,9 @@ def inject_cached_values(path: Path, sheet_index: int, values: Mapping[str, Any]
                     xml = data.decode("utf-8")
                     for ref, value in values.items():
                         pattern = re.compile(
-                            rf'(<c r="{ref}"[^>]*>)(<f>.*?</f>)(<v>.*?</v>)?(</c>)', re.DOTALL
+                            rf'(<c r="{ref}"[^>]*?)(/?)>(<f>.*?</f>)(<v>.*?</v>|<v/>)?(</c>)', re.DOTALL
                         )
-                        xml, n = pattern.subn(rf"\1\2<v>{value}</v>\4", xml)
+                        xml, n = pattern.subn(_cached_cell(value), xml)
                         if n != 1:
                             raise ValueError(f"formula cell {ref} not found in {member}")
                     data = xml.encode("utf-8")
@@ -118,6 +119,16 @@ def inject_cached_values(path: Path, sheet_index: int, values: Mapping[str, Any]
         shutil.move(str(tmp), str(path))
     finally:
         shutil.rmtree(tmp_dir, ignore_errors=True)
+
+
+def _cached_cell(value: Any) -> Callable[[re.Match[str]], str]:
+    def replace(m: re.Match[str]) -> str:
+        if isinstance(value, str):  # a text result: t="str"
+            start = re.sub(r'\st="[^"]*"', "", m.group(1))
+            return f'{start} t="str">{m.group(3)}<v>{xml_escape(value)}</v>{m.group(5)}'
+        return f"{m.group(1)}>{m.group(3)}<v>{value}</v>{m.group(5)}"
+
+    return replace
 
 
 def build_xls(path: Path, sheets: Mapping[str, Sequence[Sequence[Any]]]) -> Path:
