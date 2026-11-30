@@ -40,6 +40,7 @@ from docgen.domain.profile.models import MarkerConfig, MarkerStyle, Profile
 from docgen.infrastructure.excel.header_detect import detect_header_row
 from docgen.infrastructure.excel.sources import XlsxSource, column_letter, open_workbook
 from docgen.infrastructure.word.inspector import compile_template
+from docgen.infrastructure.word.repeat import strip_merge_suffix
 from docgen.infrastructure.word.spots import SpotOptions, process_spots
 
 ROLE_LIST = "list"
@@ -98,6 +99,9 @@ class SheetPlan:
     """Labels left out: formulas computed for the row currently selected in Excel only."""
     all_info: dict[str, tuple[Any, tuple[int, int]]] = field(default_factory=dict)
     """Every 'label | value' line found (before leaving out per-row values)."""
+    info_specs: dict[str, dict[str, Any]] = field(default_factory=dict)
+    """label -> how the engine finds it when it is not a plain 'label | value' line (signers listed
+    as 'name | role' below a title: header = the role, section = the title, value_side = left)."""
     mixed: bool = False
     """The 'label | value' lines are only part of the sheet (other tables around them)."""
     quality: float = 1.0
@@ -177,6 +181,81 @@ def _key_value_pairs(
                 pairs[label] = filled[1][1]
                 cells[label] = (excel_row, filled[1][0])
     return (pairs, cells) if len(pairs) >= MIN_MIXED_INFO else None
+
+
+def _is_title(text: Any) -> bool:
+    """'ĐẠI DIỆN TƯ VẤN GIÁM SÁT': a block title in capitals."""
+    if not isinstance(text, str):
+        return False
+    stripped = text.strip()
+    letters = [ch for ch in stripped if ch.isalpha()]
+    return (
+        len(stripped.split()) >= 2
+        and len(stripped) <= 80
+        and not stripped.endswith((":", "："))
+        and bool(letters)
+        and all(ch.isupper() for ch in letters)
+    )
+
+
+def _signer_blocks(
+    rows: Sequence[Sequence[Any]], table_row: int | None = None
+) -> list[tuple[str, Any, tuple[int, int], dict[str, Any]]]:
+    """People listed below a title, one 'name | role' line each::
+
+        ĐẠI DIỆN TƯ VẤN GIÁM SÁT   | Công ty … (the company, right of the title)
+          Trần Đức Thuận           | Tư vấn giám sát viên
+        ĐẠI DIỆN NHÀ THẦU THI CÔNG | Liên danh …
+          Bùi Ngọc Hoàn            | Cán bộ kỹ thuật
+
+    Returns (label, value, value cell, how to find it) for the company of each title, the name of
+    each role ('ĐẠI DIỆN TƯ VẤN GIÁM SÁT ▸ Tư vấn giám sát viên') and the role itself. The role
+    and the title – texts that stay the same from one project to another – are what the engine
+    looks for, so names can change and lines can be inserted.
+    """
+    out: list[tuple[str, Any, tuple[int, int], dict[str, Any]]] = []
+    section: str | None = None
+    title_entry: tuple[str, Any, tuple[int, int], dict[str, Any]] | None = None
+    members = 0
+    counts: dict[str, int] = {}
+    for index, row in enumerate(rows):
+        excel_row = index + 1
+        if table_row is not None and excel_row >= table_row:
+            break
+        filled = _filled(row)
+        if not filled:
+            section = None
+            continue
+        first = filled[0][1]
+        if _is_title(first) and len(filled) <= 3:
+            section, members, counts = str(first).strip(), 0, {}
+            title_entry = (section, filled[1][1], (excel_row, filled[1][0]), {}) if len(filled) >= 2 else None
+            continue
+        if section is None:
+            continue
+        if (
+            len(filled) == 2
+            and all(isinstance(v, str) for _, v in filled)
+            and not str(first).strip().endswith((":", "："))
+            and not _is_title(filled[1][1])
+        ):
+            (name_col, name), (role_col, role) = filled
+            role = str(role).strip()
+            key = V.normalize_label(role)
+            counts[key] = counts.get(key, 0) + 1
+            n = counts[key]
+            label = f"{section} ▸ {role}" + (f" ({n})" if n > 1 else "")
+            spec: dict[str, Any] = {"header": role, "section": section}
+            if n > 1:
+                spec["occurrence"] = n
+            if members == 0 and title_entry is not None:
+                out.append(title_entry)
+            members += 1
+            out.append((label, name, (excel_row, name_col), {**spec, "value_side": "left"}))
+            out.append((f"{label} – chức vụ", role, (excel_row, role_col), {**spec, "value_side": "label"}))
+            continue
+        section = None  # anything else ends the block
+    return out
 
 
 def _numbers(values: Sequence[Any]) -> list[float]:
@@ -404,9 +483,21 @@ def analyze_workbook(path: Path, *, max_rows: int = MAX_ROWS) -> QuickAnalysis:
                     formats = source.number_formats(info.name, columns, detection.row + 1, len(raw))
                     if formats:
                         rows = [tuple(with_format(v, formats.get(i)) for i, v in enumerate(r)) for r in rows]
-            found = _key_value_pairs(raw, table_row=detection.row if quality >= 0.5 else None)
+            table_row = detection.row if quality >= 0.5 else None
+            found = _key_value_pairs(raw, table_row=table_row)
             pairs, cells = found or ({}, {})
             mixed = bool(pairs) and _key_value_pairs(raw, mixed=False) is None
+            specs: dict[str, dict[str, Any]] = {}
+            blocks = _signer_blocks(raw, table_row) if pairs else []
+            if blocks:
+                block_rows = {cell[0] for _, _, cell, _ in blocks}
+                pairs = {k: v for k, v in pairs.items() if cells[k][0] not in block_rows}
+                cells = {k: c for k, c in cells.items() if k in pairs}
+                for label, value, cell, spec in blocks:
+                    if label not in pairs:
+                        pairs[label], cells[label] = value, cell
+                        if spec:
+                            specs[label] = spec
             if pairs:
                 formats_kv = source.cell_formats(info.name, set(cells.values()))
                 for label, cell in cells.items():
@@ -421,7 +512,7 @@ def analyze_workbook(path: Path, *, max_rows: int = MAX_ROWS) -> QuickAnalysis:
             )
             merged = source.merged_count(info.name) if isinstance(source, XlsxSource) else 0
             if mixed and merged >= PRINT_LAYOUT_MERGES:
-                pairs, cells = {}, {}  # 'Label: value' lines of a page laid out for printing
+                pairs, cells, specs = {}, {}, {}  # 'Label: value' lines of a page laid out for printing
             sheet = SheetPlan(
                 info.name,
                 ROLE_IGNORE,
@@ -433,6 +524,7 @@ def analyze_workbook(path: Path, *, max_rows: int = MAX_ROWS) -> QuickAnalysis:
                 raw_headers=raw_headers,
                 info_cells=dict(cells),
                 all_info={label: (value, cells[label]) for label, value in pairs.items()},
+                info_specs=specs,
                 mixed=mixed,
                 quality=quality,
                 cross_ratio=cross / filled_cells,
@@ -784,7 +876,9 @@ def value_options(analysis: QuickAnalysis) -> list[ValueOption]:
             cid = parts.column_ids[(sheet.name, i)]
             path = f"chung.{cid}" if cid not in used_info else f"chung.{sid}_{cid}"
             used_info.add(cid)
-            options += _variants(path, label, group, {"path": f"r_{sid}.{cid}"}, [value], ())
+            # a signer ('ĐẠI DIỆN … ▸ Tư vấn giám sát viên') is also known by the role alone
+            role = (label.split(" ▸ ", 1)[1],) if label in sheet.info_specs else ()
+            options += _variants(path, label, group, {"path": f"r_{sid}.{cid}"}, [value], role)
     if primary is not None:
         for sheet in analysis.sheets:
             if sheet.role != ROLE_LOOKUP:
@@ -990,10 +1084,11 @@ def suggest(
     """input name -> option path, only for clear matches (never for 'ngày', 'tháng', …)."""
     result: dict[str, str] = {}
     for item in inputs:
-        if _compact(item.name) in _GENERIC or len(_compact(item.name)) < 3:
+        name = strip_merge_suffix(item.name)  # '<<Vị trí lấy mẫu (gộp ô)>>'
+        if _compact(name) in _GENERIC or len(_compact(name)) < 3:
             continue
         scored = sorted(
-            ((max(similarity(item.name, n) for n in (o.label, *o.names)), o.path) for o in options),
+            ((max(similarity(name, n) for n in (o.label, *o.names)), o.path) for o in options),
             reverse=True,
         )
         if not scored or scored[0][0] < threshold:
@@ -1066,6 +1161,7 @@ def build_profile(
         if sheet.role == ROLE_INFO:
             columns = [
                 {"id": parts.column_ids[(sheet.name, i)], "header": label, "required": False}
+                | sheet.info_specs.get(label, {})
                 for i, label in enumerate(sheet.info)
                 if (sheet.name, i) in parts.column_ids
             ]

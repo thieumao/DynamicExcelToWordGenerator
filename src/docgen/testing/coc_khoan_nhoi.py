@@ -772,7 +772,7 @@ def samples_template(path: Path) -> None:
         [
             "<<Lấy mẫu STT>>",
             "<<Ký hiệu mẫu>>",
-            "<<Vị trí lấy mẫu>>",
+            "<<Vị trí lấy mẫu (gộp ô)>>",
             "<<Đơn vị>>",
             "<<Lấy mẫu Số lượng>>",
             "<<Yêu cầu thí nghiệm>>",

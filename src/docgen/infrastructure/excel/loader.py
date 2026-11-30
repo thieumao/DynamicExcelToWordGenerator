@@ -283,14 +283,17 @@ class WorkbookLoader:
         """A 'general information' sheet: each row holds a label and, to its right, its value.
 
         The whole sheet becomes one record whose columns are the labels, e.g.
-        ``Tên công trình | Nhà làm việc 5 tầng`` and ``Địa điểm | Hà Nội``.
+        ``Tên công trình | Nhà làm việc 5 tầng`` and ``Địa điểm | Hà Nội``. Columns with a
+        ``section`` / ``value_side`` / ``occurrence`` are found by their label text anywhere in a
+        line (signers listed as 'name | role' below 'ĐẠI DIỆN TƯ VẤN GIÁM SÁT').
         """
         issues: list[Issue] = []
         start = cfg.data.start_row or 1
+        rows = list(source.iter_rows(info.name, start, cfg.data.end_row))
         labels: list[str] = []
         values: list[Any] = []
         cells: list[tuple[int, int]] = []  # (excel row, 0-based column) of each value
-        for offset, raw in enumerate(source.iter_rows(info.name, start, cfg.data.end_row)):
+        for offset, raw in enumerate(rows):
             filled = [(i, v) for i, v in enumerate(raw) if not V.is_empty(v)]
             if not filled or not isinstance(filled[0][1], str):
                 continue  # empty rows, numbers without a label
@@ -301,37 +304,114 @@ class WorkbookLoader:
                 value_col = filled[1][0] if len(filled) > 1 else filled[0][0] + 1
                 values.append(filled[1][1] if len(filled) > 1 else None)
                 cells.append((start + offset, value_col))
-        bindings, bind_issues = self._bind_columns(cfg, info.name, labels)
-        issues.extend(bind_issues)
-        if any(i.severity is Severity.ERROR for i in bind_issues):
-            return None, SheetLoadInfo(cfg.id, info.name, None, 1.0, 0, labels), issues
-        located = [
-            ColumnBinding(
-                b.column_id,
-                b.header,
-                None if b.index is None else cells[b.index][1],
-                "" if b.index is None else f"{column_letter(cells[b.index][1])}{cells[b.index][0]}",
+        plain = [spec for spec in cfg.columns if not spec.anchored]
+        found: dict[str, tuple[Any, tuple[int, int]] | None] = {}
+        located_by_id: dict[str, ColumnBinding] = {}
+        if plain:
+            bindings, bind_issues = self._bind_columns(
+                cfg.model_copy(update={"columns": plain}), info.name, labels
             )
-            for b in bindings
-        ]
+            issues.extend(bind_issues)
+            if any(i.severity is Severity.ERROR for i in bind_issues):
+                return None, SheetLoadInfo(cfg.id, info.name, None, 1.0, 0, labels), issues
+            for spec, b in zip(plain, bindings, strict=True):
+                if b.index is None:
+                    found[spec.id] = None
+                    located_by_id[spec.id] = ColumnBinding(b.column_id, b.header, None, "")
+                else:
+                    cell = cells[b.index]
+                    found[spec.id] = (values[b.index], cell)
+                    located_by_id[spec.id] = ColumnBinding(
+                        b.column_id, b.header, cell[1], f"{column_letter(cell[1])}{cell[0]}"
+                    )
+        sections = {spec.section for spec in cfg.columns if spec.section}
+        for spec in cfg.columns:
+            if not spec.anchored:
+                continue
+            hit = self._anchored_value(rows, start, spec, sections)
+            found[spec.id] = hit
+            if hit is None:
+                where = f" below '{spec.section}'" if spec.section else ""
+                issues.append(
+                    make_issue(
+                        "column.not_found",
+                        Severity.ERROR if spec.required else Severity.WARNING,
+                        Category.COLUMN,
+                        f"Label {spec.header!r}{where} ({cfg.id}.{spec.id}) not found in sheet '{info.name}'",
+                        suggestion="Check the label text in the sheet (it is matched without the case).",
+                        sheet=info.name,
+                        column=spec.header or spec.id,
+                        rule=f"{cfg.id}.{spec.id}",
+                    )
+                )
+                located_by_id[spec.id] = ColumnBinding(spec.id, spec.header or spec.id, None, "")
+            else:
+                row, col = hit[1]
+                located_by_id[spec.id] = ColumnBinding(
+                    spec.id, spec.header or spec.id, col, f"{column_letter(col)}{row}"
+                )
+        located = [located_by_id[spec.id] for spec in cfg.columns]
         table = SheetTable(cfg.id, info.name, located, header_row=None)
-        row: list[Any] = []
-        for ci, (spec, b) in enumerate(zip(cfg.columns, bindings, strict=True)):
-            if b.index is None:
-                row.append(None)
+        row_values: list[Any] = []
+        for ci, spec in enumerate(cfg.columns):
+            hit = found.get(spec.id)
+            if hit is None:
+                row_values.append(None)
                 continue
             before = len(issues)
-            row.append(
-                self._convert(values[b.index], spec, info.name, cells[b.index][0], located[ci], issues)
-            )
+            row_values.append(self._convert(hit[0], spec, info.name, hit[1][0], located[ci], issues))
             if len(issues) > before and issues[-1].code == "cell.type_mismatch":
                 table.invalid[(0, ci)] = ("cell.type_mismatch", "error")
-        table.rows.append(tuple(row))
+        table.rows.append(tuple(row_values))
         table.row_numbers.append(cells[0][0] if cells else start)
-        cell_map = {cells[b.index]: (0, ci) for ci, b in enumerate(bindings) if b.index is not None}
+        cell_map = {hit[1]: (0, ci) for ci, spec in enumerate(cfg.columns) if (hit := found.get(spec.id))}
         self._apply_number_formats(source, cfg, table, issues, cell_map)
         self._apply_formula_policy(source, cfg, table, issues, cell_map)
         return table, SheetLoadInfo(cfg.id, info.name, None, 1.0, 1, labels), issues
+
+    def _anchored_value(
+        self, rows: Sequence[Sequence[Any]], start: int, spec: ColumnSpec, sections: set[str]
+    ) -> tuple[Any, tuple[int, int]] | None:
+        """The value of a label found anywhere in a line, optionally below a section title."""
+        hm = self.excel.header_matching
+
+        def norm(text: Any) -> str:
+            return V.normalize_label(
+                str(text).strip().rstrip(":：").strip(), casefold=hm.casefold, accents=hm.strip_accents
+            )
+
+        target = norm(spec.header or "")
+        own = norm(spec.section) if spec.section else None
+        others = {norm(s) for s in sections} - {own}
+        inside = own is None
+        seen = 0
+        for offset, raw in enumerate(rows):
+            texts = [(i, norm(v)) for i, v in enumerate(raw) if isinstance(v, str) and not V.is_empty(v)]
+            names = {t for _, t in texts}
+            if own is not None and own in names:
+                inside = True
+                continue
+            if inside and own is not None and names & others:
+                break  # the next section starts
+            if not inside:
+                continue
+            for i, text in texts:
+                if text != target:
+                    continue
+                seen += 1
+                if seen < spec.occurrence:
+                    continue
+                excel_row = start + offset
+                if spec.value_side == "label":
+                    return raw[i], (excel_row, i)
+                if spec.value_side == "left":
+                    left = [j for j in range(i) if not V.is_empty(raw[j])]
+                    return (
+                        (raw[left[-1]], (excel_row, left[-1])) if left else (None, (excel_row, max(0, i - 1)))
+                    )
+                right = [j for j in range(i + 1, len(raw)) if not V.is_empty(raw[j])]
+                return (raw[right[0]], (excel_row, right[0])) if right else (None, (excel_row, i + 1))
+        return None
 
     def _bind_columns(
         self, cfg: SheetConfig, sheet_name: str, headers: list[str]

@@ -75,6 +75,7 @@ Mẹo:
 - **File Excel làm sẵn để in từng cọc** (có ô chọn cọc và các sheet trang in tính bằng công thức) vẫn dùng được:
   - ứng dụng tự lấy sheet danh sách thật (ví dụ *DS COC*) và bỏ qua các sheet trang in;
   - các ô kiểu *Dự án:* trong sheet *DATA* được dùng làm thông tin chung;
+  - **người ký liệt kê theo khối** cũng được tự đọc. Ví dụ dòng tiêu đề viết hoa `ĐẠI DIỆN TƯ VẤN GIÁM SÁT | Công ty …`, bên dưới là các dòng `Trần Đức Thuận | Tư vấn giám sát viên`. Ứng dụng cho chọn *ĐẠI DIỆN TƯ VẤN GIÁM SÁT ▸ Tư vấn giám sát viên* (họ tên), phần *– chức vụ* và tên công ty. Trong Word chỉ cần gõ `<<Tư vấn giám sát viên>>`. Ứng dụng tìm theo tiêu đề khối và chức vụ, nên đổi người hay chèn thêm dòng vẫn lấy đúng;
   - ô nào là công thức chỉ đúng cho cọc đang chọn (ví dụ `=INDEX('DS COC'!…; DATA!H2)`) thì bị bỏ qua và được nêu tên. Hãy lấy giá trị đó từ sheet danh sách.
 - Số liệu riêng của từng cọc (ngày giờ từng biên bản, số phiếu yêu cầu…) nên để ở sheet danh sách hoặc một sheet *1 dòng mỗi cọc* (ví dụ *Lịch nghiệm thu* có cột *Tên cọc*). Ứng dụng tự tra theo tên cọc.
 - Ngày nên nhập đúng kiểu ngày của Excel (ví dụ `02/04/2024`), giờ nhập kiểu `8:00`.
@@ -112,6 +113,7 @@ Bắt đầu: <<Giờ bắt đầu>> <<Ngày nghiệm thu bằng chữ>>
 | `<<Nhật ký khoan STT>>` | `<<Từ giờ h>>` | `<<Đến giờ h>>` | `<<Cao độ từ (m)>>` | `<<Cao độ đến (m)>>` | `<<Mô tả>>` |
 
 - `<<… STT>>` đánh số 1, 2, 3… cho từng dòng.
+- **Gộp ô giống nhau:** thêm `(gộp ô)` vào tên, ví dụ `<<Vị trí lấy mẫu (gộp ô)>>`. Các dòng liền nhau có cùng giá trị (ví dụ 3 mẫu của cùng một xe) được gộp thành một ô dọc, chữ nằm giữa ô.
 - Dòng tổng ở dưới bảng: `<<Tổng Thể tích (m3)>>`, `<<Tổng Số mẫu>>`. Số dòng: `<<Số dòng Đổ bê tông>>`.
 - Một dòng bảng chỉ lặp theo một sheet bảng chi tiết. Tên cột này đặt ngoài bảng thì ứng dụng báo lỗi.
 
@@ -201,7 +203,7 @@ Bộ mẫu **Hồ sơ KCS cọc khoan nhồi (mẫu)** có cách tổ chức gi�
 - Bảng thép lấy theo chiều dài của cọc.
 
 Để làm hồ sơ của công trình mình:
-1. **File Excel:** giữ sheet danh sách cọc như đang có. Thêm các sheet bảng chi tiết có cột *Tên cọc* (nhật ký khoan, đổ bê tông, lấy mẫu…). Nếu cần, thêm sheet *Thông tin chung* hai cột; ô nội dung có thể là công thức trỏ sang sheet khác, ví dụ `=DATA!B14`.
+1. **File Excel:** giữ sheet danh sách cọc và sheet *DATA* (dự án, người ký theo khối) như đang có. Chỉ thêm các sheet bảng chi tiết có cột *Tên cọc* (nhật ký khoan, đổ bê tông, lấy mẫu…) và, nếu cần, một sheet *1 dòng mỗi cọc* cho ngày giờ từng biên bản.
 2. **Mẫu Word:** gõ `<<…>>` vào biểu mẫu đang dùng.
 3. Chạy **Tạo hồ sơ nhanh**. Chọn file Excel, bấm **Thêm cả thư mục…** để lấy các mẫu Word, kiểm tra phần ghép, rồi tạo.
 

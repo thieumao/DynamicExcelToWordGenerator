@@ -31,6 +31,7 @@ from docgen.domain.mapping.expressions import ExpressionError, make_environment
 from docgen.domain.mapping.transforms import DEFAULT_REGISTRY, TransformContext, format_decimal
 from docgen.domain.profile.models import MissingPolicy
 from docgen.infrastructure.fs.safety import is_within
+from docgen.infrastructure.word.repeat import has_merge_marks, merge_identical_cells
 from docgen.infrastructure.word.spots import FORM_FILTERS
 
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".bmp"}
@@ -176,6 +177,8 @@ class TemplateRenderer:
                 raise RenderError(f"Missing placeholders: {missing}", issues)
         output.parent.mkdir(parents=True, exist_ok=True)
         tpl.save(str(output))
+        if has_merge_marks(template_bytes):
+            merge_identical_cells(output)
         return RenderResult(output, issues, missing)
 
     # ------------------------------------------------------------------

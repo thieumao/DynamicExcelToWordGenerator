@@ -79,8 +79,8 @@ Last update: 2026-11-05 (version 0.1.0, branch `main`).
 - [ ] Real (anonymised) customer workbooks/templates → per-customer regression tests.
 - [ ] PDF export with Microsoft Word on a real Windows PC (the COM path is only simulated in CI).
 - [ ] The customer's real Word forms for the bored-pile records (only the PDF print was available).
-- [ ] Later, if asked: refresh the data of a chart placed in a Word form (PL10), merge identical
-      cells of a repeated column vertically, read 'name | role' signer blocks in mixed sheets.
+- [x] Signers listed as 'name | role' below a title in mixed sheets (anchored labels: `section`,
+      `value_side`, `occurrence`), merged cells for equal values of repeated rows ('(gộp ô)')
 - [ ] Benchmarks on the reference Windows machine; confirm targets.
 - [ ] Code signing (company certificate), THIRD_PARTY_NOTICES.txt, legal review of LGPL obligations.
 - [ ] More construction templates from real customers (nghiệm thu giai đoạn, hoàn thành hạng mục,

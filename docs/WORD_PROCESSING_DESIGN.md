@@ -248,6 +248,12 @@ list form one block. Inside the loop `b` is the item's values merged over the fo
 so markers, content controls, check boxes and drop-downs of the row work unchanged. A list
 placeholder outside a table row, or a row mixing two lists, is reported as an error.
 
+A placeholder named with ' (gộp ô)' (`<<Vị trí lấy mẫu (gộp ô)>>`) gets a private-use mark
+(U+E000) before its value. After rendering, `merge_identical_cells` merges each marked cell with
+the marked cell above it in the same grid column when their texts are equal (`w:vMerge`
+restart/continue, the following cells emptied, `w:vAlign center` on the first) and removes the
+marks.
+
 ### PDF copies (`infrastructure/pdf.py`)
 
 `output.pdf: merged | all` writes a PDF next to the merged files (and the combined file) or every

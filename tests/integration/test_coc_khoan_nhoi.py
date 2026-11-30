@@ -41,6 +41,14 @@ def test_wizard_finds_the_pile_list_in_a_workbook_made_for_printing(tmp_path):
     data = next(s for s in analysis.sheets if s.name == "DATA")
     assert data.per_row == ["Lý trình"]  # =INDEX('DS COC'…, DATA!H2): right for one pile only
     assert "Lý trình" not in data.info and data.info["Hạng mục"] == "Cọc khoan nhồi"
+    # signers listed as 'name | role' below a title in capitals
+    assert data.info["ĐẠI DIỆN TƯ VẤN GIÁM SÁT ▸ Tư vấn giám sát viên"] == "Nguyễn Văn An"
+    assert data.info["ĐẠI DIỆN NHÀ THẦU THI CÔNG"].startswith("Liên danh")
+    assert data.info_specs["ĐẠI DIỆN NHÀ THẦU THI CÔNG ▸ Cán bộ kỹ thuật"] == {
+        "header": "Cán bộ kỹ thuật",
+        "section": "ĐẠI DIỆN NHÀ THẦU THI CÔNG",
+        "value_side": "left",
+    }
     assert any("Bỏ qua 'Lý trình'" in line for line in q.describe(analysis))
 
     options = {o.label: o for o in q.value_options(analysis)}
@@ -64,6 +72,7 @@ def _template(path: Path) -> Path:
         "Bê tông thiết kế: <<BT cọc C30 TK (m3)>> m3; thép: <<Thép D>18 (kg)>> kg",
         "Độ nhớt trước đổ BT: <<Bentonite trước đổ BT - độ nhớt (s)>> s",
         "Xe 2: <<Xe 2 BIỂN SỐ>>",
+        "Tư vấn giám sát: <<Tư vấn giám sát viên>> – <<ĐẠI DIỆN TƯ VẤN GIÁM SÁT>>",
     ):
         doc.add_paragraph(line)
     doc.save(str(path))
@@ -104,6 +113,7 @@ def test_documents_from_the_wizard_match_the_contractors_writing(tmp_path):
         "Bê tông thiết kế: 45,787 m3; thép: 3.234,63 kg",
         "Độ nhớt trước đổ BT: 18,50 s",
         "Xe 2: 99H-02706",
+        "Tư vấn giám sát: Nguyễn Văn An – Công ty Cổ phần Tư vấn Giám sát Mẫu",
     ):
         assert expected in text, (expected, text)
     codes = {i.code for i in result.all_issues()}
@@ -238,6 +248,17 @@ def test_table_rows_repeat_once_per_line_of_each_pile(tmp_path):
 
     samples = _table_rows(first / "23 - BB lay mau.docx")
     assert len(samples) == 1 + 14 and samples[14][1] == "C1 T5P-14"
+    # '<<Vị trí lấy mẫu (gộp ô)>>': the samples of one truck share one cell, as in print
+    table = etree.fromstring(zipfile.ZipFile(first / "23 - BB lay mau.docx").read("word/document.xml"))
+    merges = [
+        (r, m.get(W + "val", "continue"))
+        for r, tr in enumerate(next(table.iter(W + "tbl")).findall(W + "tr"))
+        for m in tr.iter(W + "vMerge")
+    ]
+    assert [r for r, kind in merges if kind == "restart"] == [1, 4, 7, 10, 13]  # 5 trucks
+    assert len([r for r, kind in merges if kind == "continue"]) == 9
+    assert "\ue000" not in zipfile.ZipFile(first / "23 - BB lay mau.docx").read("word/document.xml").decode()
+    assert [r[2] for r in samples[1:4]] == ["99H-02202"] * 3
     assert len(_table_rows(second / "23 - BB lay mau.docx")) == 1 + 11
 
     rebar = _table_rows(first / "10 - PL 04.docx")  # by pile length L = 40

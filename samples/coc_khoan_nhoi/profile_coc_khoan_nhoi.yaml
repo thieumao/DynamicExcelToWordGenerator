@@ -43,180 +43,246 @@ excel:
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: tru
       header: Trụ
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: coc
       header: Cọc
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: ten_coc
       header: Tên cọc
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: nhanh_cau
       header: Nhánh cầu
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: ma_cau_so_bb
       header: Mã cầu (số BB)
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: chieu_dai_coc_l_m
       header: Chiều dài cọc L (m)
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: cd_day_be_m
       header: CĐ đáy bệ (m)
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: cd_mui_coc_tk_m
       header: CĐ mũi cọc TK (m)
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: bt_coc_c30_tk_m3
       header: BT cọc C30 TK (m3)
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: thep_d_18_kg
       header: Thép D>18 (kg)
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: ngay_thi_cong
       header: Ngày thi công
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: ngay_do_be_tong
       header: Ngày đổ bê tông
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: x_tim_coc_tk_m
       header: X tim cọc TK (m)
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: y_tim_coc_tk_m
       header: Y tim cọc TK (m)
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: cd_dinh_vach_tt_m
       header: CĐ đỉnh vách TT (m)
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: bentonite_truoc_ha_long_ty_trong
       header: Bentonite trước hạ lồng - tỷ trọng
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: bentonite_truoc_ha_long_do_nhot_s
       header: '- độ nhớt (s)'
       position: R
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: bentonite_truoc_do_bt_ty_trong
       header: Bentonite trước đổ BT - tỷ trọng
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: bentonite_truoc_do_bt_do_nhot_s
       header: '- độ nhớt (s)'
       position: T
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: bt_thuc_te_m3
       header: BT thực tế (m3)
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: xe_1_bien_so
       header: BIỂN SỐ
       position: V
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: xe_1_den
       header: ĐẾN
       position: W
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: xe_1_do
       header: ĐỔ
       position: X
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: xe_1_kl
       header: KL
       position: Y
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: xe_2_bien_so
       header: BIỂN SỐ
       position: Z
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: xe_2_den
       header: ĐẾN
       position: AA
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: xe_2_do
       header: ĐỔ
       position: AB
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: xe_2_kl
       header: KL
       position: AC
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: xe_3_bien_so
       header: BIỂN SỐ
       position: AD
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: xe_3_den
       header: ĐẾN
       position: AE
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: xe_3_do
       header: ĐỔ
       position: AF
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: xe_3_kl
       header: KL
       position: AG
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     description: ''
   - id: tt1
     match:
@@ -237,71 +303,99 @@ excel:
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: goi_thau
       header: Gói thầu
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: cong_trinh
       header: Công trình
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: dia_diem_xay_dung
       header: Địa điểm xây dựng
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: chu_dau_tu
       header: Chủ đầu tư
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: tu_van_giam_sat
       header: Tư vấn giám sát
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: nha_thau_thi_cong
       header: Nhà thầu thi công
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: ho_ten_tu_van_giam_sat
       header: Họ tên tư vấn giám sát
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: chuc_vu_tu_van_giam_sat
       header: Chức vụ tư vấn giám sát
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: ho_ten_can_bo_ky_thuat
       header: Họ tên cán bộ kỹ thuật
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: chuc_vu_can_bo_ky_thuat
       header: Chức vụ cán bộ kỹ thuật
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: nguoi_ky_phieu_yeu_cau
       header: Người ký phiếu yêu cầu
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: don_vi_thi_nghiem
       header: Đơn vị thí nghiệm
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: ho_ten_thi_nghiem_vien
       header: Họ tên thí nghiệm viên
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     description: ''
   - id: tc1
     match:
@@ -322,86 +416,120 @@ excel:
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: bb01_ngay
       header: BB01 Ngày
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: bb01_gio_bat_dau
       header: BB01 Giờ bắt đầu
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: bb01_gio_ket_thuc
       header: BB01 Giờ kết thúc
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: bb01_so_phieu_yeu_cau
       header: BB01 Số phiếu yêu cầu
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: bb02_ngay
       header: BB02 Ngày
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: bb02_gio_bat_dau
       header: BB02 Giờ bắt đầu
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: bb02_gio_ket_thuc
       header: BB02 Giờ kết thúc
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: bb02_so_phieu_yeu_cau
       header: BB02 Số phiếu yêu cầu
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: bb05_ngay
       header: BB05 Ngày
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: bb05_gio_bat_dau
       header: BB05 Giờ bắt đầu
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: bb05_gio_ket_thuc
       header: BB05 Giờ kết thúc
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: bb05_so_phieu_yeu_cau
       header: BB05 Số phiếu yêu cầu
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: bb10_ngay
       header: BB10 Ngày
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: bb10_gio_bat_dau
       header: BB10 Giờ bắt đầu
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: bb10_gio_ket_thuc
       header: BB10 Giờ kết thúc
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: bb10_so_phieu_yeu_cau
       header: BB10 Số phiếu yêu cầu
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     description: ''
   - id: ct1
     match:
@@ -422,46 +550,64 @@ excel:
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: ngay
       header: Ngày
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: tu_gio
       header: Từ giờ
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: den_gio
       header: Đến giờ
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: cao_do_tu_m
       header: Cao độ từ (m)
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: cao_do_den_m
       header: Cao độ đến (m)
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: lop_tk
       header: Lớp TK
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: lop_tt
       header: Lớp TT
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: mo_ta
       header: Mô tả
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     description: ''
   - id: ct2
     match:
@@ -482,61 +628,85 @@ excel:
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: xe_so
       header: Xe số
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: bien_so_xe
       header: Biển số xe
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: gio_den
       header: Giờ đến
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: cho_phut
       header: Chờ (phút)
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: gio_do
       header: Giờ đổ
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: do_sut_cm
       header: Độ sụt (cm)
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: nhiet_do_c
       header: Nhiệt độ (°C)
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: the_tich_m3
       header: Thể tích (m3)
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: cd_ong_do_m
       header: CĐ ống đổ (m)
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: cd_be_tong_m
       header: CĐ bê tông (m)
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: so_mau
       header: Số mẫu
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     description: ''
   - id: ct3
     match:
@@ -557,31 +727,43 @@ excel:
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: ky_hieu_mau
       header: Ký hiệu mẫu
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: vi_tri_lay_mau
       header: Vị trí lấy mẫu
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: don_vi
       header: Đơn vị
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: so_luong
       header: Số lượng
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: yeu_cau_thi_nghiem
       header: Yêu cầu thí nghiệm
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     description: ''
   - id: ct4
     match:
@@ -602,36 +784,50 @@ excel:
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: chieu_dai_coc_l_m
       header: Chiều dài cọc L (m)
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: ky_hieu
       header: Ký hiệu
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: duong_kinh
       header: Đường kính
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: chieu_dai_mm
       header: Chiều dài (mm)
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: so_luong
       header: Số lượng
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     - id: khoi_luong_kg
       header: Khối lượng (kg)
       type: auto
       required: false
       description: ''
+      value_side: right
+      occurrence: 1
     description: ''
   formula_policy: cached_warn
   header_matching:
@@ -1950,7 +2146,7 @@ templates:
     Họ tên thí nghiệm viên: chung.ho_ten_thi_nghiem_vien
     Lấy mẫu STT: bang.lay_mau[]#
     Ký hiệu mẫu: bang.lay_mau[].ky_hieu_mau
-    Vị trí lấy mẫu: bang.lay_mau[].vi_tri_lay_mau
+    Vị trí lấy mẫu (gộp ô): bang.lay_mau[].vi_tri_lay_mau
     Đơn vị: bang.lay_mau[].don_vi
     Lấy mẫu Số lượng: bang.lay_mau[].so_luong
     Yêu cầu thí nghiệm: bang.lay_mau[].yeu_cau_thi_nghiem

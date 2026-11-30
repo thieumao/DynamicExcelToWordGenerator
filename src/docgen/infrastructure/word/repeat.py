@@ -18,12 +18,14 @@ content controls, check boxes and drop-downs of the row work unchanged.
 
 from __future__ import annotations
 
+import functools
 import io
 import re
 import zipfile
 from collections.abc import Mapping, Set
 from copy import deepcopy
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from lxml import etree
 
@@ -32,6 +34,22 @@ from docgen.infrastructure.word.markers import w
 _TEXT_PART = re.compile(r"^word/(document|header\d*|footer\d*)\.xml$")
 _PARSER = etree.XMLParser(resolve_entities=False, no_network=True, huge_tree=False)
 ROWS_VARIABLE = "b_rows"
+MERGE_MARK = "\ue000"
+"""Put before the value of a cell to merge with the cells above that hold the same text
+(private-use character, removed after rendering)."""
+_MERGE_SUFFIX = re.compile(r"\s*\((?:gộp ô|gộp|gop o|gop|merge)\)\s*$", re.IGNORECASE)
+# order of the children of <w:tcPr> before <w:vMerge> (ECMA-376 CT_TcPr)
+_BEFORE_VMERGE = ("cnfStyle", "tcW", "gridSpan", "hMerge")
+_AFTER_VALIGN = ("hideMark", "headers", "cellIns", "cellDel", "cellMerge", "tcPrChange")
+
+
+def wants_merge(name: str) -> bool:
+    """'<<Vị trí lấy mẫu (gộp ô)>>': equal values of consecutive rows share one cell."""
+    return bool(_MERGE_SUFFIX.search(name))
+
+
+def strip_merge_suffix(name: str) -> str:
+    return _MERGE_SUFFIX.sub("", name)
 
 
 @dataclass(slots=True)
@@ -110,6 +128,8 @@ def _process(root: etree._Element, lists: Mapping[str, Set[str]], result: Repeat
             block.append(nxt)
             nxt = nxt.getnext()
         done.update(block)
+        for row in block:
+            _mark_merged_cells(row, {n for n in lists[coll] if wants_merge(n)})
         start = _tag_row(block[0], "{%tr for b in " + ROWS_VARIABLE + '["' + coll + '"] %}')
         end = _tag_row(block[0], "{%tr endfor %}")
         block[0].addprevious(start)
@@ -117,6 +137,126 @@ def _process(root: etree._Element, lists: Mapping[str, Set[str]], result: Repeat
         result.blocks += 1
         changed = True
     return changed
+
+
+def _mark_merged_cells(row: etree._Element, names: Set[str]) -> None:
+    if not names:
+        return
+    for t in row.iter(w("t")):
+        text = t.text or ""
+        if any(f'b["{n}"]' in text or f"b['{n}']" in text for n in names) and MERGE_MARK not in text:
+            t.text = MERGE_MARK + text
+
+
+def _cell_text(tc: etree._Element) -> str:
+    return "".join(t.text or "" for t in tc.iter(w("t"))).replace(MERGE_MARK, "").strip()
+
+
+def _grid_cells(tr: etree._Element) -> dict[int, etree._Element]:
+    cells: dict[int, etree._Element] = {}
+    column = 0
+    for tc in tr.findall(w("tc")):
+        cells[column] = tc
+        span = tc.find(f"{w('tcPr')}/{w('gridSpan')}")
+        column += int(span.get(w("val"), "1")) if span is not None else 1
+    return cells
+
+
+def _tc_pr(tc: etree._Element) -> etree._Element:
+    pr = tc.find(w("tcPr"))
+    if pr is None:
+        pr = etree.Element(w("tcPr"))
+        tc.insert(0, pr)
+    return pr
+
+
+def _set_vmerge(tc: etree._Element, restart: bool) -> None:
+    pr = _tc_pr(tc)
+    for old in pr.findall(w("vMerge")):
+        pr.remove(old)
+    vmerge = etree.Element(w("vMerge"))
+    if restart:
+        vmerge.set(w("val"), "restart")
+    position = 0
+    for i, child in enumerate(pr):
+        if etree.QName(child).localname in _BEFORE_VMERGE:
+            position = i + 1
+    pr.insert(position, vmerge)
+    if restart and pr.find(w("vAlign")) is None:  # the shared value in the middle, as in print
+        valign = etree.Element(w("vAlign"))
+        valign.set(w("val"), "center")
+        after = next((c for c in pr if etree.QName(c).localname in _AFTER_VALIGN), None)
+        if after is not None:
+            after.addprevious(valign)
+        else:
+            pr.append(valign)
+
+
+def _clear(tc: etree._Element) -> None:
+    paragraphs = tc.findall(w("p"))
+    for p in paragraphs[1:]:
+        tc.remove(p)
+    if paragraphs:
+        for child in list(paragraphs[0]):
+            if child.tag != w("pPr"):
+                paragraphs[0].remove(child)
+    else:
+        tc.append(etree.Element(w("p")))
+
+
+def _merge_tables(root: etree._Element) -> bool:
+    changed = False
+    for tbl in root.iter(w("tbl")):
+        previous: dict[int, tuple[etree._Element, str, bool]] = {}  # column -> (start cell, text, merged)
+        for tr in tbl.findall(w("tr")):
+            current: dict[int, tuple[etree._Element, str, bool]] = {}
+            for column, tc in _grid_cells(tr).items():
+                if not any(MERGE_MARK in (t.text or "") for t in tc.iter(w("t"))):
+                    continue
+                text = _cell_text(tc)
+                above = previous.get(column)
+                if above is not None and text and above[1] == text:
+                    if not above[2]:
+                        _set_vmerge(above[0], restart=True)
+                    _set_vmerge(tc, restart=False)
+                    _clear(tc)
+                    current[column] = (above[0], text, True)
+                else:
+                    current[column] = (tc, text, False)
+                changed = True
+            previous = current
+    for t in root.iter(w("t")):
+        if t.text and MERGE_MARK in t.text:
+            t.text = t.text.replace(MERGE_MARK, "")
+            changed = True
+    return changed
+
+
+@functools.lru_cache(maxsize=64)
+def has_merge_marks(template: bytes) -> bool:
+    """The (compiled) template has cells to merge after rendering."""
+    mark = MERGE_MARK.encode("utf-8")
+    with zipfile.ZipFile(io.BytesIO(template)) as zf:
+        return any(mark in zf.read(name) for name in zf.namelist() if _TEXT_PART.match(name))
+
+
+def merge_identical_cells(path: Path) -> None:
+    """After rendering: cells marked with :data:`MERGE_MARK` merge with the cells above them in
+    the same column that hold the same text (vertical merge, as in a printed sampling record)."""
+    data = path.read_bytes()
+    out = io.BytesIO()
+    changed = False
+    with zipfile.ZipFile(io.BytesIO(data)) as zin, zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zout:
+        for item in zin.infolist():
+            raw = zin.read(item.filename)
+            if _TEXT_PART.match(item.filename) and MERGE_MARK.encode("utf-8") in raw:
+                root = etree.fromstring(raw, _PARSER)
+                if _merge_tables(root):
+                    raw = etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
+                    changed = True
+            zout.writestr(item, raw)
+    if changed:
+        path.write_bytes(out.getvalue())
 
 
 def repeat_rows(data: bytes, lists: Mapping[str, Set[str]]) -> RepeatResult:

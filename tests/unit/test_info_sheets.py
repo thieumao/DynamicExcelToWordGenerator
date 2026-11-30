@@ -136,3 +136,70 @@ def test_general_information_must_be_one_row(tmp_path):
     engine.build_all_indexes()
     record = engine.map_record(0)
     assert "lookup.single_row_missing" in [i.code for i in record.issues]
+
+
+SIGNERS = [
+    ["Dự án:", "Đường nối khu công nghiệp"],
+    [None],
+    ["ĐẠI DIỆN TƯ VẤN GIÁM SÁT", None, "Công ty Tư vấn X"],
+    [None, "Nguyễn Văn An", "Tư vấn giám sát viên"],
+    ["ĐẠI DIỆN NHÀ THẦU THI CÔNG", None, "Liên danh Y"],
+    [None, "Trần Quốc Bảo", "Cán bộ kỹ thuật"],
+    [None, "Lê Văn Cường", "Cán bộ kỹ thuật"],
+    [None, "Phạm Minh Đức", "Tư vấn giám sát viên"],  # same role in another block
+]
+
+SIGNER_PROFILE = """
+profile: {id: ky, name: Ky}
+excel:
+  primary: ds
+  sheets:
+    - id: ds
+      match: {name: DS}
+      columns: [{id: ten, header: Tên}]
+    - id: tt
+      match: {name: DATA}
+      layout: key_value
+      columns:
+        - {id: du_an, header: Dự án}
+        - {id: tvgs, header: ĐẠI DIỆN TƯ VẤN GIÁM SÁT}
+        - {id: tvgs_ten, header: Tư vấn giám sát viên, section: ĐẠI DIỆN TƯ VẤN GIÁM SÁT, value_side: left}
+        - {id: tvgs_cv, header: Tư vấn giám sát viên, section: ĐẠI DIỆN TƯ VẤN GIÁM SÁT, value_side: label}
+        - {id: kt1, header: Cán bộ kỹ thuật, section: ĐẠI DIỆN NHÀ THẦU THI CÔNG, value_side: left}
+        - {id: kt2, header: cán bộ kỹ thuật, section: ĐẠI DIỆN NHÀ THẦU THI CÔNG, value_side: left,
+           occurrence: 2}
+        - {id: nt_tvgs, header: Tư vấn giám sát viên, section: ĐẠI DIỆN NHÀ THẦU THI CÔNG,
+           value_side: left}
+        - {id: thieu, header: Chỉ huy trưởng, section: ĐẠI DIỆN NHÀ THẦU THI CÔNG, value_side: left,
+           required: false}
+"""
+
+
+def _signers(tmp_path: Path, rows: list[list[object]]) -> dict[str, object]:
+    workbook = build_xlsx(tmp_path / "ky.xlsx", {"DS": [["Tên"], ["A"]], "DATA": rows})
+    profile = parse_profile_text(SIGNER_PROFILE)
+    result = WorkbookLoader(profile.excel, profile.formatting).load(workbook)
+    table = result.dataset.tables["tt"]
+    values = dict(zip([c.column_id for c in table.columns], table.rows[0], strict=True))
+    values["_issues"] = [i.code for i in result.issues]
+    return values
+
+
+def test_signers_are_found_by_their_block_title_and_role(tmp_path):
+    values = _signers(tmp_path, SIGNERS)
+    assert values["du_an"] == "Đường nối khu công nghiệp"
+    assert values["tvgs"] == "Công ty Tư vấn X"  # the company, right of the title
+    assert values["tvgs_ten"] == "Nguyễn Văn An"  # the name, left of the role
+    assert values["tvgs_cv"] == "Tư vấn giám sát viên"
+    assert (values["kt1"], values["kt2"]) == ("Trần Quốc Bảo", "Lê Văn Cường")
+    assert values["nt_tvgs"] == "Phạm Minh Đức"  # the role below the other title
+    assert values["thieu"] is None and values["_issues"] == ["column.not_found"]
+
+
+def test_signers_survive_inserted_lines_and_new_names(tmp_path):
+    rows = [list(r) for r in SIGNERS]
+    rows.insert(3, [None, "Hoàng Văn Em", "Tư vấn giám sát trưởng"])  # a new line in the block
+    rows[4][1] = "Đỗ Thị Phương"  # another supervisor this time
+    values = _signers(tmp_path, rows)
+    assert values["tvgs_ten"] == "Đỗ Thị Phương"
+    assert (values["kt1"], values["kt2"]) == ("Trần Quốc Bảo", "Lê Văn Cường")

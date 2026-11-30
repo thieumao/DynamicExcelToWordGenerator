@@ -219,6 +219,22 @@ class ColumnSpec(_Model):
     type: ColumnType = ColumnType.AUTO
     required: bool = True
     description: str = ""
+    section: str | None = Field(
+        default=None,
+        description="key_value sheets: look for the label only below this title line "
+        "(e.g. 'ĐẠI DIỆN NHÀ THẦU THI CÔNG'), up to the next title used by another column",
+    )
+    value_side: Literal["right", "left", "label"] = Field(
+        default="right",
+        description="key_value sheets: the value is the next filled cell right of the label, the "
+        "nearest one left of it (a name written before its role), or the label text itself",
+    )
+    occurrence: int = Field(default=1, ge=1, description="key_value sheets: the n-th line with this label")
+
+    @property
+    def anchored(self) -> bool:
+        """Found by its label text rather than as the first cell of a 'label | value' line."""
+        return self.section is not None or self.value_side != "right" or self.occurrence > 1
 
     @field_validator("position")
     @classmethod

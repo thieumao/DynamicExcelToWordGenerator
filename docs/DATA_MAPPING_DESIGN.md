@@ -104,6 +104,28 @@ right. Title lines and notes are ignored, and a trailing `:` is dropped. The she
 record**. Formula cells are checked like in tables, and issues name the exact cell (`B7`).
 Combine it with a relationship without keys (below).
 
+
+Labels written anywhere in a line, e.g. signers listed as 'name | role' below a title in capitals:
+
+```yaml
+    - id: tt
+      match: {name: DATA}
+      layout: key_value
+      columns:
+        - {id: tvgs, header: ĐẠI DIỆN TƯ VẤN GIÁM SÁT}          # the company, right of the title
+        - {id: tvgs_ten, header: Tư vấn giám sát viên, section: ĐẠI DIỆN TƯ VẤN GIÁM SÁT,
+           value_side: left}                                       # the name, left of the role
+        - {id: tvgs_cv, header: Tư vấn giám sát viên, section: ĐẠI DIỆN TƯ VẤN GIÁM SÁT,
+           value_side: label}                                      # the role text itself
+        - {id: kt2, header: Cán bộ kỹ thuật, section: ĐẠI DIỆN NHÀ THẦU THI CÔNG,
+           value_side: left, occurrence: 2}                        # the second line with this role
+```
+
+`section` limits the search to the lines below that title, up to the next title used by another
+column. The values are found by stable texts (title, role), so names can change and lines can be
+inserted. The quick start writes such columns for blocks it recognises (a title in capitals
+followed by two-text 'name | role' lines).
+
 ## 3. Relationships (lookups)
 
 ```yaml
