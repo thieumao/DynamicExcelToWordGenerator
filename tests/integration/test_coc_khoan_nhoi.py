@@ -125,3 +125,67 @@ def test_upper_case_markers_follow_the_value_kind(tmp_path):
     result = DocumentGenerationService().run(GenerationRequest(profile, tmp_path, workbook, tmp_path / "o"))
     assert result.status == "completed", [str(i) for i in result.all_issues()]
     assert "CỌC C1 - TRỤ T5P; L = 40 m; NGÀY 20 THÁNG 08 NĂM 2026" in text_of(Path(result.documents[0]))
+
+
+def _wizard_profile(tmp_path: Path, **options):
+    """Excel + the pile's Word forms through the wizard, as a user would do it."""
+    from docgen.testing.coc_khoan_nhoi import write_templates
+
+    kit = tmp_path / "kit"
+    workbook = write_workbook(kit / "HoSo.xlsx")
+    files = write_templates(kit)
+    analysis = q.analyze_workbook(workbook)
+    values = q.value_options(analysis)
+    words = []
+    for path in files:
+        scan = q.scan_word(path)
+        words.append(q.WordChoice(f"templates/{path.name}", scan, q.suggest(scan.inputs, values)))
+    profile = q.build_profile(analysis, words, profile_id="kcs", name="Hồ sơ KCS", **options)
+    return kit, workbook, words, profile
+
+
+def test_one_file_per_pile_with_every_form_in_order(tmp_path):
+    kit, workbook, words, profile = _wizard_profile(tmp_path, separate_files=True, combined=False)
+    unmatched = [(w.file, i.name) for w in words for i in w.scan.inputs if i.name not in w.bindings]
+    assert unmatched == []  # every place in the forms found its value by name
+    assert profile.generation.output.value == "both"
+    result = DocumentGenerationService().run(GenerationRequest(profile, kit, workbook, tmp_path / "out"))
+    assert result.status == "completed", [str(i) for i in result.all_issues()]
+    out = tmp_path / "out"
+    merged = sorted(p.name for p in out.glob("*.docx"))
+    assert merged == [
+        f"0{i + 1} - {name}.docx"
+        for i, name in enumerate(["C1-T5P", "C2-T5P", "C3-T5P", "C1-T6P", "C2-T6P", "C3-T6P"])
+    ]
+    folder = out / "01 - C1-T5P"
+    assert sorted(p.name for p in folder.glob("*.docx")) == [
+        "00 - Bia.docx",
+        "01 - Danh muc bien ban.docx",
+        "02 - PYC 01.docx",
+        "03 - BB 01.docx",
+        "20 - PYC 10.docx",
+        "21 - BB 10.docx",
+    ]
+    text = text_of(out / "01 - C1-T5P.docx")
+    order = [
+        "HỒ SƠ NGHIỆM THU",
+        "DANH MỤC BIÊN BẢN KIỂM TRA/NGHIỆM THU",
+        "Số: 208-1/2026/PYC/C1-T5P",  # PYC 01
+        "BIÊN BẢN SỐ: CVXD/CKN/CAU19P/C1-T5P-01",
+        "Số: 218-4/2026/PYC/C1-T5P",  # PYC 10 (the pour, the day after)
+        "BIÊN BẢN SỐ: CVXD/CKN/CAU19P/C1-T5P-10",
+    ]
+    positions = [text.index(t) for t in order]
+    assert positions == sorted(positions)  # page order = order of the Word files
+    for expected in (
+        "CỌC C1 - TRỤ T5P",
+        "XÃ MẪU, TỈNH MẪU, NĂM 2026",
+        "Xã Mẫu, Tỉnh Mẫu, ngày 19 tháng 08 năm 2026",  # the request: the day before
+        "13h 20' ngày 20/08/2026",
+        "Bắt đầu: 13 giờ 20 phút ngày 20 tháng 08 năm 2026",
+        "NGHIỆM THU CÔNG VIỆC XÂY DỰNG KIỂM TRA MÁY MÓC, THIẾT BỊ, VẬT TƯ THI CÔNG CỌC KHOAN NHỒI C1-T5P.",
+        "Ông: Nguyễn Văn An",
+    ):
+        assert expected in text, expected
+    root = etree.fromstring(zipfile.ZipFile(out / "01 - C1-T5P.docx").read("word/document.xml"))
+    assert len(list(root.iter(W + "sectPr"))) == 6  # each form keeps its own page setup

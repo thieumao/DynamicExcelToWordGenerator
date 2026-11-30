@@ -14,13 +14,13 @@ again later and refined in the advanced pages.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import QStandardPaths, Qt
 from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (
-    QButtonGroup,
     QCheckBox,
     QComboBox,
     QFileDialog,
@@ -31,7 +31,6 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QListWidget,
-    QRadioButton,
     QStackedWidget,
     QTableWidget,
     QTableWidgetItem,
@@ -61,6 +60,8 @@ KINDS = {
 }
 MATCHED = QColor("#dcfce7")
 UNMATCHED = QColor("#fef9c3")
+COMBINE_UP_TO = 10
+"""Rows up to which 'one file with every row' is ticked by default."""
 
 
 def documents_folder() -> Path:
@@ -146,6 +147,9 @@ class QuickStartPage(QWidget):
         add = button(tr("Add Word files…"), primary=True)
         add.clicked.connect(self._choose_words)
         row.addWidget(add)
+        folder = button(tr("Add a whole folder…"))
+        folder.clicked.connect(self._choose_word_folder)
+        row.addWidget(folder)
         for text, slot in ((tr("↑"), lambda: self._move(-1)), (tr("↓"), lambda: self._move(1))):
             b = button(text)
             b.clicked.connect(slot)
@@ -162,7 +166,8 @@ class QuickStartPage(QWidget):
                 "Mark what to fill by typing the name of the information between << and >> "
                 "(for example <<Tên công trình>>), or keep your form as it is: blanks such as "
                 "'Họ và tên: ......', Word input boxes and form fields are found too. "
-                "The order above is the page order when the files are combined."
+                "The order above is the page order when the files are combined; files added together "
+                "are sorted by name (01, 02, … 10)."
             )
         )
         hint.setObjectName("Hint")
@@ -198,15 +203,14 @@ class QuickStartPage(QWidget):
         form = QFormLayout(box)
         self.name = QLineEdit()
         form.addRow(tr("Name of this document set"), self.name)
-        self.per_row = QRadioButton(tr("One Word file per Excel row (all forms in one file)"))
-        self.per_form = QRadioButton(tr("One Word file per form and per row"))
+        self.per_row = QCheckBox(tr("One Word file per Excel row, with all the forms in order"))
+        self.per_form = QCheckBox(tr("Each form as its own file too, in a folder per row"))
         self.per_row.setChecked(True)
-        group = QButtonGroup(w)
-        group.addButton(self.per_row)
-        group.addButton(self.per_form)
+        for box_ in (self.per_row, self.per_form):
+            box_.toggled.connect(self._outputs_changed)
         form.addRow(tr("Files"), self.per_row)
         form.addRow("", self.per_form)
-        self.combined = QCheckBox(tr("Also make one file with everything, ready to print"))
+        self.combined = QCheckBox(tr("Also make one file with every row, ready to print"))
         self.combined.setChecked(True)
         form.addRow("", self.combined)
         self.output = PathPicker(folder=True)
@@ -332,8 +336,13 @@ class QuickStartPage(QWidget):
         files, _ = QFileDialog.getOpenFileNames(self, tr("Add Word files"), "", "Word (*.docx)")
         self.add_words([Path(f) for f in files])
 
+    def _choose_word_folder(self) -> None:
+        folder = QFileDialog.getExistingDirectory(self, tr("Add all Word files of a folder"))
+        if folder:
+            self.add_words(word_files_in(Path(folder)))
+
     def add_words(self, files: list[Path]) -> None:
-        for path in files:
+        for path in sorted(files, key=natural_key):
             if path not in self.word_files:
                 self.word_files.append(path)
         self._refresh_words()
@@ -447,10 +456,18 @@ class QuickStartPage(QWidget):
                 combo.setCurrentIndex(max(0, combo.findData(path)) if path else 0)
 
     # ------------------------------------------------------------ step 4
+    def _outputs_changed(self) -> None:
+        if not self.per_row.isChecked() and not self.per_form.isChecked():
+            sender = self.sender()
+            other = self.per_form if sender is self.per_row else self.per_row
+            other.setChecked(True)  # at least one kind of file
+
     def _prepare_finish(self) -> None:
         assert self.analysis is not None
         if not self.name.text().strip():
             self.name.setText(q.default_name(self.analysis))
+        rows = self.analysis.primary.row_count if self.analysis.primary else 0
+        self.combined.setChecked(rows <= COMBINE_UP_TO)  # a file of 40 piles x 37 pages is no use
         if self.output.path() is None:
             self.output.edit.setText(str(documents_folder() / _folder_name(self.name.text())))
         primary = self.analysis.primary
@@ -481,6 +498,7 @@ class QuickStartPage(QWidget):
                 profile_id=profile_id,
                 name=name,
                 one_file_per_row=self.per_row.isChecked(),
+                separate_files=self.per_form.isChecked(),
                 combined=self.combined.isChecked(),
             )
             repo.save(profile)
@@ -493,6 +511,19 @@ class QuickStartPage(QWidget):
         self.state.workbook_changed.emit()
         self.state.navigate.emit("generate")
         self.state.run_requested.emit(str(self.analysis.path), str(out))
+
+
+def natural_key(path: Path) -> list[Any]:
+    """'2 - PYC.docx' before '10 - PL.docx' (numbers compared as numbers)."""
+    parts = re.split(r"(\d+)", path.name.casefold())
+    return [int(p) if p.isdigit() else p for p in parts]
+
+
+def word_files_in(folder: Path) -> list[Path]:
+    """The .docx files of *folder* in name order (Word's '~$' lock files left out)."""
+    return sorted(
+        (p for p in folder.glob("*.docx") if p.is_file() and not p.name.startswith("~$")), key=natural_key
+    )
 
 
 def _folder_name(name: str) -> str:

@@ -418,3 +418,213 @@ def write_workbook(path: Path, *, realistic: bool = False) -> Path:
         inject_cached_values(path, names.index("DATA") + 1, cached_data)
         inject_cached_values(path, names.index("LIST") + 1, cached_list)
     return path
+
+
+# ------------------------------------------------------------------ Word forms
+# Many small Word files, as contractors keep them: their order is the page order of each
+# pile's set of documents.
+TASKS = {
+    "01": (
+        "BB01",
+        "Kiểm tra máy móc, thiết bị, vật tư thi công cọc khoan nhồi",
+        "Chấp nhận nghiệm thu, cho phép sử dụng các loại máy móc thiết bị, vật liệu vào thi công.",
+    ),
+    "10": (
+        "BB10",
+        "Kiểm tra công tác đổ bê tông và lấy mẫu bê tông cọc khoan nhồi",
+        "Chấp nhận nghiệm thu, cho phép triển khai các công việc xây dựng tiếp theo.",
+    ),
+}
+STANDARDS = (
+    "TCVN 4055:2012 Tổ chức thi công",
+    "TCVN 9395:2012 Cọc khoan nhồi - Thi công và nghiệm thu",
+    "TCVN 5308:1991 Quy phạm kỹ thuật an toàn trong xây dựng",
+)
+
+
+def _word() -> Any:
+    from docgen.testing.construction import _document
+
+    return _document()
+
+
+def _p(doc: Any, text: str = "", **kw: Any) -> Any:
+    from docgen.testing.construction import _line
+
+    return _line(doc, text, **kw)
+
+
+def _cell(table: Any, row: int, col: int, text: str, *, bold: bool = False, center: bool = True) -> None:
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+
+    paragraph = table.cell(row, col).paragraphs[0]
+    paragraph.add_run(text).bold = bold
+    if center:
+        paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+
+def cover_template(path: Path) -> None:
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+
+    doc = _word()
+    center = WD_ALIGN_PARAGRAPH.CENTER
+    _p(doc, "<<CHỦ ĐẦU TƯ>>", bold=True, align=center)
+    for _ in range(4):
+        _p(doc)
+    _p(doc, "DỰ ÁN: <<DỰ ÁN>>", bold=True, align=center)
+    _p(doc, "<<GÓI THẦU>>", bold=True, align=center)
+    for _ in range(3):
+        _p(doc)
+    _p(doc, "HỒ SƠ NGHIỆM THU", bold=True, align=center, size=26)
+    _p(doc, "HẠNG MỤC: CỌC KHOAN NHỒI - <<CÔNG TRÌNH>>", bold=True, align=center, size=14)
+    _p(doc, "CỌC <<CỌC>> - TRỤ <<TRỤ>>", bold=True, align=center, size=18)
+    for _ in range(3):
+        _p(doc)
+    _p(doc, "CHỦ ĐẦU TƯ: <<CHỦ ĐẦU TƯ>>", bold=True)
+    _p(doc, "TƯ VẤN GIÁM SÁT: <<TƯ VẤN GIÁM SÁT>>", bold=True)
+    _p(doc, "NHÀ THẦU: <<NHÀ THẦU THI CÔNG>>", bold=True)
+    for _ in range(4):
+        _p(doc)
+    _p(doc, "<<ĐỊA ĐIỂM XÂY DỰNG>>, NĂM <<Ngày đổ bê tông năm>>", bold=True, align=center)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    doc.save(str(path))
+
+
+def list_template(path: Path) -> None:
+    """'Danh mục biên bản': a fixed table, one line per record of the pile."""
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+
+    doc = _word()
+    center = WD_ALIGN_PARAGRAPH.CENTER
+    _p(doc, "<<DỰ ÁN>>", bold=True, align=center)
+    _p(doc, "DANH MỤC BIÊN BẢN KIỂM TRA/NGHIỆM THU", bold=True, align=center, size=14)
+    _p(doc, "HẠNG MỤC: CỌC KHOAN NHỒI <<TÊN CỌC>>", bold=True, align=center)
+    rows = [("01", "BB01", TASKS["01"][1]), ("10", "BB10", TASKS["10"][1])]
+    table = doc.add_table(rows=1 + len(rows), cols=4)
+    table.style = "Table Grid"
+    for c, title in enumerate(("Biên bản số", "Nội dung", "Ngày nghiệm thu", "Đánh giá")):
+        _cell(table, 0, c, title, bold=True)
+    for r, (number, code, task) in enumerate(rows, start=1):
+        _cell(table, r, 0, f"CVXD/CKN/<<Mã cầu (số BB)>>/<<Tên cọc>>-{number}")
+        _cell(table, r, 1, f"Biên bản NTCVXD: {task} <<Tên cọc>>. (Phụ lục số {number})", center=False)
+        _cell(table, r, 2, f"<<{code} Ngày>>")
+        _cell(table, r, 3, "☑")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    doc.save(str(path))
+
+
+def request_template(path: Path, number: str) -> None:
+    """'Phiếu yêu cầu nghiệm thu' of one record."""
+    from docgen.testing.construction import _national_header, _signatures
+
+    code, task, _ = TASKS[number]
+    doc = _word()
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+
+    center = WD_ALIGN_PARAGRAPH.CENTER
+    _national_header(doc, f"<<Địa điểm xây dựng>>, <<{code} Ngày hôm trước bằng chữ>>")
+    _p(doc, "PHIẾU YÊU CẦU NGHIỆM THU", bold=True, align=center, size=15)
+    _p(doc, f"Số: <<{code} Số phiếu yêu cầu>>", bold=True, align=center)
+    _p(doc, "Kính gửi: - <<Chủ đầu tư>>.", bold=True)
+    _p(doc, "               - <<Tư vấn giám sát>>.", bold=True)
+    _p(
+        doc,
+        "Đề nghị: <<Chủ đầu tư>> và Tư vấn giám sát xem xét kiểm tra hiện trường và nghiệm thu "
+        "hạng mục công việc sau:",
+    )
+    table = doc.add_table(rows=2, cols=4)
+    table.style = "Table Grid"
+    for c, title in enumerate(("TT", "Thời gian", "Hạng mục", "Địa điểm")):
+        _cell(table, 0, c, title, bold=True)
+    _cell(table, 1, 0, "1")
+    _cell(table, 1, 1, f"<<{code} Giờ bắt đầu h>> ngày <<{code} Ngày>>")
+    _cell(table, 1, 2, f"{task} <<Tên cọc>>.")
+    _cell(table, 1, 3, "CỌC <<CỌC>> - TRỤ <<TRỤ>>")
+    _p(
+        doc,
+        "Nhà thầu đã thi công đúng theo Hồ sơ thiết kế, chỉ dẫn kỹ thuật được phê duyệt, quy chuẩn kỹ "
+        "thuật, tiêu chuẩn áp dụng.",
+    )
+    _p(doc, "Ý kiến của tư vấn giám sát:   Đồng ý ☑      Không đồng ý ☐")
+    _signatures(
+        doc,
+        ("Ý KIẾN CỦA TƯ VẤN GIÁM SÁT", "<<Họ tên tư vấn giám sát>>"),
+        ("NHÀ THẦU THI CÔNG", "<<Người ký phiếu yêu cầu>>"),
+    )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    doc.save(str(path))
+
+
+def record_template(path: Path, number: str) -> None:
+    """'Biên bản nghiệm thu công việc xây dựng' of one record."""
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+
+    from docgen.testing.construction import _signatures
+
+    code, task, conclusion = TASKS[number]
+    doc = _word()
+    center = WD_ALIGN_PARAGRAPH.CENTER
+    head = doc.add_table(rows=1, cols=2)
+    _cell(head, 0, 0, "<<CHỦ ĐẦU TƯ>>", bold=True)
+    _cell(head, 0, 1, "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc", bold=True)
+    _p(doc, f"<<Địa điểm xây dựng>>, <<{code} Ngày bằng chữ>>", italic=True, align=WD_ALIGN_PARAGRAPH.RIGHT)
+    _p(doc, f"BIÊN BẢN SỐ: CVXD/CKN/<<Mã cầu (số BB)>>/<<Tên cọc>>-{number}", bold=True, align=center)
+    _p(doc, f"NGHIỆM THU CÔNG VIỆC XÂY DỰNG {task.upper()} <<TÊN CỌC>>.", bold=True, align=center)
+    _p(doc, "Dự án: <<Dự án>>")
+    _p(doc, "<<Gói thầu>>")
+    _p(doc, "Công trình: <<Công trình>>")
+    _p(doc, "Địa điểm xây dựng: <<Địa điểm xây dựng>>")
+    _p(doc, "Hạng mục: Cọc khoan nhồi <<Tên cọc>>")
+    _p(doc, "1. Tên công việc nghiệm thu:", bold=True)
+    _p(doc, f"Đối tượng nghiệm thu: {task} <<Tên cọc>>.")
+    _p(doc, "2. Thời gian và địa điểm nghiệm thu:", bold=True)
+    _p(doc, f"Bắt đầu: <<{code} Giờ bắt đầu giờ phút>> <<{code} Ngày bằng chữ>>", italic=True)
+    _p(doc, f"Kết thúc: <<{code} Giờ kết thúc giờ phút>> <<{code} Ngày bằng chữ>>", italic=True)
+    _p(doc, "Địa điểm: <<Công trình>> - <<Tên cọc>>", italic=True)
+    _p(doc, "3. Thành phần nghiệm thu:", bold=True)
+    _p(doc, "3.1. Tư vấn giám sát: <<Tư vấn giám sát>>", bold=True)
+    _p(doc, "Ông: <<Họ tên tư vấn giám sát>>          Chức vụ: <<Chức vụ tư vấn giám sát>>")
+    _p(doc, "3.2. Nhà thầu thi công: <<Nhà thầu thi công>>", bold=True)
+    _p(doc, "Ông: <<Họ tên cán bộ kỹ thuật>>          Chức vụ: <<Chức vụ cán bộ kỹ thuật>>")
+    _p(doc, "4. Nội dung kiểm tra:", bold=True)
+    _p(doc, "4.1. Về tài liệu làm căn cứ nghiệm thu:", bold=True)
+    _p(doc, "- Phiếu yêu cầu nghiệm thu của nhà thầu;")
+    _p(doc, "- Tiêu chuẩn, quy chuẩn được áp dụng:")
+    for standard in STANDARDS:
+        _p(doc, f"      + {standard}")
+    _p(doc, "4.2. Về chất lượng công việc xây dựng:", bold=True)
+    _p(
+        doc,
+        "- Chất lượng công việc xây dựng đảm bảo hồ sơ thiết kế, quy chuẩn kỹ thuật và tiêu chuẩn áp dụng.",
+    )
+    _p(doc, "4.3. Về khối lượng công việc xây dựng:", bold=True)
+    _p(doc, f"Phụ lục kèm theo: Phụ lục số {number}")
+    _p(doc, "4.4. Các ý kiến khác (nếu có): Không", bold=True)
+    _p(doc, "5. Kết luận và kiến nghị:", bold=True)
+    _p(doc, f"- {conclusion}")
+    _signatures(
+        doc,
+        ("ĐẠI DIỆN TƯ VẤN GIÁM SÁT", "<<Họ tên tư vấn giám sát>>"),
+        ("ĐẠI DIỆN NHÀ THẦU THI CÔNG", "<<Họ tên cán bộ kỹ thuật>>"),
+    )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    doc.save(str(path))
+
+
+TEMPLATE_DIR = "templates"
+
+
+def write_templates(directory: Path) -> list[Path]:
+    """The Word forms of one pile's set of documents, named in page order."""
+    folder = directory / TEMPLATE_DIR
+    files = [
+        (folder / "00 - Bia.docx", cover_template),
+        (folder / "01 - Danh muc bien ban.docx", list_template),
+        (folder / "02 - PYC 01.docx", lambda p: request_template(p, "01")),
+        (folder / "03 - BB 01.docx", lambda p: record_template(p, "01")),
+        (folder / "20 - PYC 10.docx", lambda p: request_template(p, "10")),
+        (folder / "21 - BB 10.docx", lambda p: record_template(p, "10")),
+    ]
+    for path, make in files:
+        make(path)
+    return [path for path, _ in files]

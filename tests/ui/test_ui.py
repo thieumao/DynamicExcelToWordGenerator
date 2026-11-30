@@ -231,7 +231,8 @@ def test_quick_start_wizard_from_excel_and_word_to_documents(qtbot, tmp_path):
     assert page.next_btn.isEnabled()
     page.next()
     templates = tmp_path / "files" / "templates"
-    page.add_words([templates / "PhieuYeuCauNghiemThu.docx", templates / "BienBanNghiemThu.docx"])
+    page.add_words([templates / "PhieuYeuCauNghiemThu.docx"])  # one by one: kept in this order
+    page.add_words([templates / "BienBanNghiemThu.docx"])
     page.next()
     qtbot.waitUntil(lambda: page.stack.currentIndex() == 2 and page.worker is None, timeout=30000)
     assert "36" in page.match_info.text()  # 36 of 38 places matched automatically
@@ -348,3 +349,48 @@ def test_application_icon(qapp):
         assert width == height == (0 if size == 256 else size) and (planes, bpp) == (1, 32)
         assert data[offset : offset + 8] == b"\x89PNG\r\n\x1a\n" and offset + length <= len(data)
     assert not app_icon().isNull() and len(app_icon().availableSizes()) == len(SIZES)
+
+
+def test_wizard_makes_one_file_per_pile_from_a_folder_of_forms(qtbot, tmp_path):
+    """Hồ sơ cọc khoan nhồi: a folder of small Word forms becomes one file per pile, in order,
+    plus each form in a folder per pile."""
+    from docgen.testing.coc_khoan_nhoi import write_templates, write_workbook
+    from docgen.ui.pages.quickstart import natural_key, word_files_in
+
+    set_language("vi")
+    workbook = write_workbook(tmp_path / "files" / "HoSo.xlsx")
+    write_templates(tmp_path / "files")
+    names = [p.name for p in sorted([tmp_path / "10 - b.docx", tmp_path / "9 - a.docx"], key=natural_key)]
+    assert names == ["9 - a.docx", "10 - b.docx"]
+    state = AppState(tmp_path / "home")
+    win = MainWindow(state)
+    qtbot.addWidget(win)
+    win.show()
+    win.go("quickstart")
+    page = win.pages["quickstart"]
+    page.open_excel(workbook)
+    qtbot.waitUntil(lambda: page.analysis is not None and page.worker is None, timeout=30000)
+    assert "Sheet 'DS COC': 6 dòng" in page.found.text()
+    page.next()
+    page.add_words(list(reversed(word_files_in(tmp_path / "files" / "templates"))))
+    assert [p.name for p in page.word_files][:3] == [
+        "00 - Bia.docx",
+        "01 - Danh muc bien ban.docx",
+        "02 - PYC 01.docx",
+    ]
+    page.next()
+    qtbot.waitUntil(lambda: page.stack.currentIndex() == 2 and page.worker is None, timeout=30000)
+    page.next()
+    assert page.per_row.isChecked() and not page.per_form.isChecked()
+    page.per_row.setChecked(False)  # at least one kind of file stays ticked
+    assert page.per_form.isChecked()
+    page.per_row.setChecked(True)
+    page.combined.setChecked(False)
+    page.output.edit.setText(str(tmp_path / "ket qua"))
+    page.next()
+    generate = win.pages["generate"]
+    qtbot.waitUntil(lambda: generate.result is not None and generate.worker is None, timeout=120000)
+    assert generate.result.status == "completed", [str(i) for i in generate.result.all_issues()]
+    out = tmp_path / "ket qua"
+    assert len(list(out.glob("*.docx"))) == 6
+    assert len(list((out / "01 - C1-T5P").glob("*.docx"))) == 6

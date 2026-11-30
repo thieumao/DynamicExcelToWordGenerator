@@ -908,8 +908,16 @@ def build_profile(
     profile_id: str,
     name: str,
     one_file_per_row: bool = True,
+    separate_files: bool = False,
     combined: bool = True,
 ) -> Profile:
+    """The profile for the user's choices.
+
+    *one_file_per_row*: each row of the list gets one file with all the Word forms in order
+    ('01 - C1-T5P.docx'); *separate_files*: each form also as its own file, in a folder per row
+    ('01 - C1-T5P/03 - BienBan01.docx'); *combined*: one more file with every row, to print.
+    Without *one_file_per_row* the forms are always made as separate files.
+    """
     primary = analysis.primary
     if primary is None:
         raise ValueError("Chưa chọn sheet danh sách (mỗi dòng là một bộ tài liệu)")
@@ -991,7 +999,12 @@ def build_profile(
             }
         )
     title = _title_column(primary, parts)
-    merged_name = "{unit.index:02d}" + (f" - {{dong.{title}}}" if title else "") + ".docx"
+    row_name = "{unit.index:02d}" + (f" - {{dong.{title}}}" if title else "")
+    merged_name = f"{row_name}.docx"
+    separate = separate_files or not one_file_per_row
+    numbered = all(re.match(r"\d", Path(w.file).name) for w in words)
+    form_name = "{template.name}" if numbered else "{template.position:02d} - {template.name}"
+    output_kind = "both" if one_file_per_row and separate else "merged" if one_file_per_row else "separate"
     data: dict[str, Any] = {
         "profile": {
             "id": profile_id,
@@ -1004,10 +1017,10 @@ def build_profile(
         "fields": fields,
         "templates": templates,
         "merge": {"order": [t["id"] for t in templates]},
-        "generation": {"unit": "record", "output": "merged" if one_file_per_row else "separate"},
+        "generation": {"unit": "record", "output": output_kind},
         "output": {
             "merged_filename": merged_name,
-            "individual_filename": "{unit.index:02d} - {template.id}.docx",
+            "individual_filename": f"{row_name}/{form_name}.docx",
             "combined_filename": "Tổng hợp - {profile.name}.docx" if combined else None,
         },
     }

@@ -490,9 +490,14 @@ class DocumentGenerationService:
             "version": profile.profile.version,
         }
         values["job"] = {"id": job_id}
+        positions = {t.id: (i, t) for i, t in enumerate(profile.templates, start=1)}
 
         def render(pattern: str, template_id: str | None = None) -> str:
-            v = values if template_id is None else {**values, "template": {"id": template_id}}
+            v = values
+            if template_id is not None:
+                position, spec = positions.get(template_id, (0, None))
+                name = Path(spec.file).stem if spec is not None else template_id
+                v = {**values, "template": {"id": template_id, "name": name, "position": position}}
             try:
                 text, missing = render_pattern(pattern, v)
             except PatternError as exc:

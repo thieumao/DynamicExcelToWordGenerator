@@ -541,13 +541,9 @@
  "Choose Excel file": "Chọn file Excel",
  "No file chosen yet (.xlsx, .xls or .csv).": "Chưa chọn file (.xlsx, .xls hoặc .csv).",
  "Tip: keep the project details (name, location, owner, contractor…) in a sheet with two columns 'label | value'; every document can use them.": "Mẹo: để thông tin công trình (tên, địa điểm, chủ đầu tư, nhà thầu…) trong một sheet có hai cột 'tên mục | nội dung'; mọi tài liệu đều dùng được.",
- "Mark what to fill by typing the name of the information between << and >> (for example <<Tên công trình>>), or keep your form as it is: blanks such as 'Họ và tên: ......', Word input boxes and form fields are found too. The order above is the page order when the files are combined.": "Cách đánh dấu chỗ cần điền: gõ tên thông tin giữa << và >> (ví dụ <<Tên công trình>>). Hoặc giữ nguyên biểu mẫu: các chỗ trống như 'Họ và tên: ......', ô nhập liệu và form field của Word cũng được tìm thấy. Thứ tự ở trên là thứ tự các trang khi gộp.",
  "Save and create": "Lưu và tạo tài liệu",
  "Name of this document set": "Tên bộ hồ sơ",
- "One Word file per Excel row (all forms in one file)": "Mỗi dòng Excel → 1 file Word (gồm tất cả các mẫu)",
- "One Word file per form and per row": "Mỗi mẫu Word → 1 file riêng cho từng dòng",
  "Files": "Cách tạo file",
- "Also make one file with everything, ready to print": "Tạo thêm 1 file tổng hợp tất cả để in",
  "Save the documents in": "Lưu tài liệu vào thư mục",
  "{rows} row(s) of '{sheet}' × {files} Word file(s); {filled} place(s) will be filled.": "{rows} dòng của sheet '{sheet}' × {files} file Word; {filled} chỗ sẽ được điền.",
  "Create documents quickly": "Tạo hồ sơ nhanh",
@@ -625,5 +621,11 @@
  "issue:excel.volatile_formula": "Cột {column} (sheet '{sheet}') có {count} ô dùng hàm {function}(): giá trị đổi mỗi lần Excel tính lại, nên hồ sơ có thể không khớp bản đã in trước đó (ô đầu tiên ở dòng {row})",
  "hint:excel.volatile_formula": "Nhập số liệu thật (ví dụ theo sổ đo, nhật ký thi công) thay cho công thức ngẫu nhiên hoặc ngày giờ hiện tại.",
  "issue:excel.number_as_date": "Cột {column} (sheet '{sheet}'): số {value} đang được định dạng thành ngày nên sẽ in ra {shown}",
- "hint:excel.number_as_date": "Trong Excel, đổi định dạng ô của cột này sang Số (Number)."
+ "hint:excel.number_as_date": "Trong Excel, đổi định dạng ô của cột này sang Số (Number).",
+ "Mark what to fill by typing the name of the information between << and >> (for example <<Tên công trình>>), or keep your form as it is: blanks such as 'Họ và tên: ......', Word input boxes and form fields are found too. The order above is the page order when the files are combined; files added together are sorted by name (01, 02, … 10).": "Cách đánh dấu chỗ cần điền: gõ tên thông tin giữa << và >> (ví dụ <<Tên công trình>>). Hoặc giữ nguyên biểu mẫu: các chỗ trống như 'Họ và tên: ......', ô nhập liệu và form field của Word cũng được tìm thấy. Thứ tự ở trên là thứ tự các trang khi gộp; các file thêm cùng lúc được xếp theo tên (01, 02, … 10).",
+ "One Word file per Excel row, with all the forms in order": "Mỗi dòng Excel → 1 file Word gồm tất cả các mẫu theo đúng thứ tự",
+ "Each form as its own file too, in a folder per row": "Thêm: mỗi mẫu một file riêng, mỗi dòng một thư mục",
+ "Also make one file with every row, ready to print": "Thêm: 1 file gồm tất cả các dòng để in",
+ "Add a whole folder…": "Thêm cả thư mục…",
+ "Add all Word files of a folder": "Thêm tất cả file Word trong thư mục"
 }
