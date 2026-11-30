@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from docgen.application.workbook import suggest_identifier
 from docgen.domain.data.values import normalize_label
 from docgen.domain.diagnostics import Category, Issue, Severity, make_issue
 from docgen.domain.mapping.context import ContextSchema, build_schema
 from docgen.domain.profile.models import FieldType, MissingPolicy, Profile, TemplateSpec, UnitKind
 from docgen.infrastructure.fs.safety import UnsafeFileError, ZipLimits, check_zip
+from docgen.infrastructure.word.charts import find_charts
 from docgen.infrastructure.word.inspector import (
     TemplateInspection,
     compile_template,
@@ -34,6 +37,8 @@ class PreparedTemplate:
     repeats: dict[str, dict[str, str]] = field(default_factory=dict)
     """list path -> {placeholder name: path inside an item ('' = the item, '#' = 1, 2, 3 …)} for
     table rows repeated once per item."""
+    charts: dict[str, tuple[str, list[str]]] = field(default_factory=dict)
+    """chart part -> (list path, item fields: categories / X first, then one per series)."""
 
 
 def spot_options(spec: TemplateSpec) -> SpotOptions:
@@ -281,7 +286,67 @@ def prepare_template(
                 )
             )
     _repeat_rows(prepared, issues)
+    _bind_charts(prepared, schema, issues)
     return prepared, issues
+
+
+def _chart_fields(headers: list[str], coll: str, schema: ContextSchema) -> list[str] | None:
+    """Item fields of *coll* named like the chart's column titles (all of them), else None."""
+    if len(headers) < 2:
+        return None
+    prefix = f"{coll}[]."
+    fields = [p[len(prefix) :] for p in schema.paths if p.startswith(prefix) and "." not in p[len(prefix) :]]
+
+    def norm(text: str) -> str:
+        return normalize_label(text, accents=True).replace("_", "").replace(" ", "")
+
+    found: list[str] = []
+    for header in headers:
+        ident = suggest_identifier(header, set())
+        if ident in fields:
+            found.append(ident)
+            continue
+        same = [f for f in fields if norm(f) == norm(ident) or norm(f) == norm(header)]
+        if len(same) != 1:
+            return None
+        found.append(same[0])
+    return found
+
+
+def _bind_charts(prepared: PreparedTemplate, schema: ContextSchema, issues: list[Issue]) -> None:
+    """Charts whose data columns are named like the columns of one list are drawn per document."""
+    try:
+        charts = find_charts(prepared.compiled)
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile):
+        return
+    if not charts:
+        return
+    spec = prepared.spec
+    lists = sorted({p.split("[]", 1)[0] for p in schema.paths if "[]." in p})
+    for info in charts:
+        explicit = spec.bindings.get(info.name)
+        candidates = [explicit] if explicit else lists
+        matches = [
+            (coll, fields) for coll in candidates if (fields := _chart_fields(info.headers, coll, schema))
+        ]
+        if len(matches) == 1:
+            prepared.charts[info.part] = matches[0]
+            prepared.bindings.setdefault(info.name, matches[0][0])
+            continue
+        issues.append(
+            make_issue(
+                "template.chart_unmatched",
+                Severity.WARNING if explicit else Severity.INFO,
+                Category.PLACEHOLDER,
+                f"Chart '{info.name}' keeps its numbers: its data columns {info.headers} are not "
+                + ("all columns of " + explicit if explicit else "the columns of one detail sheet"),
+                suggestion="In Word (right click → Edit Data), name the chart's columns like the "
+                "columns of the detail sheet (first column = categories / X values).",
+                template=spec.id,
+                placeholder=info.name,
+                columns=", ".join(info.headers),
+            )
+        )
 
 
 def _repeat_rows(prepared: PreparedTemplate, issues: list[Issue]) -> None:

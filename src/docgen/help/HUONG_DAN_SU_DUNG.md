@@ -114,6 +114,13 @@ Bắt đầu: <<Giờ bắt đầu>> <<Ngày nghiệm thu bằng chữ>>
 
 - `<<… STT>>` đánh số 1, 2, 3… cho từng dòng.
 - **Gộp ô giống nhau:** thêm `(gộp ô)` vào tên, ví dụ `<<Vị trí lấy mẫu (gộp ô)>>`. Các dòng liền nhau có cùng giá trị (ví dụ 3 mẫu của cùng một xe) được gộp thành một ô dọc, chữ nằm giữa ô.
+
+**Biểu đồ vẽ theo số liệu của từng cọc** (ví dụ biểu đồ thể tích – cao độ bê tông ở PL10):
+1. Trong mẫu Word, chèn biểu đồ như bình thường (*Insert → Chart*, ví dụ dạng đường hoặc *Scatter with lines*).
+2. Bấm chuột phải vào biểu đồ, chọn *Edit Data* (*Chỉnh sửa dữ liệu*). Đặt **tên cột** của bảng dữ liệu đúng bằng tên cột của sheet bảng chi tiết: cột đầu tiên là trục ngang, các cột sau là các đường, ví dụ `Thể tích lũy kế (m3) | CĐ BT lý thuyết (m) | CĐ bê tông (m)`. Số liệu trong bảng chỉ là ví dụ, bao nhiêu dòng cũng được.
+3. Khi tạo hồ sơ, mỗi cọc có biểu đồ vẽ bằng các dòng của chính cọc đó. Bảng *Edit Data* cũng được cập nhật. Màu, trục, tiêu đề của biểu đồ giữ nguyên.
+
+Ở bước 3 của *Tạo hồ sơ nhanh*, biểu đồ hiện trong danh sách chỗ cần điền (loại *biểu đồ*), kèm sheet chi tiết được gợi ý. Biểu đồ dán dưới dạng ảnh, hoặc biểu đồ liên kết tới một file Excel khác, thì không cập nhật được.
 - Dòng tổng ở dưới bảng: `<<Tổng Thể tích (m3)>>`, `<<Tổng Số mẫu>>`. Số dòng: `<<Số dòng Đổ bê tông>>`.
 - Một dòng bảng chỉ lặp theo một sheet bảng chi tiết. Tên cột này đặt ngoài bảng thì ứng dụng báo lỗi.
 
@@ -200,6 +207,8 @@ Bộ mẫu **Hồ sơ KCS cọc khoan nhồi (mẫu)** có cách tổ chức gi�
 
 **Kết quả:** `01 - C1-T5P.docx` (cả bộ hồ sơ của cọc C1-T5P, đúng thứ tự trang) và thư mục `01 - C1-T5P` chứa từng file riêng.
 - Bảng nhật ký khoan, bảng xe bê tông, bảng mẫu có đúng số dòng của từng cọc, kèm dòng tổng.
+- Biên bản lấy mẫu gộp ô *Vị trí lấy mẫu* theo từng xe.
+- Biểu đồ đổ bê tông ở PL10 được vẽ theo các xe của từng cọc.
 - Bảng thép lấy theo chiều dài của cọc.
 
 Để làm hồ sơ của công trình mình:

@@ -304,3 +304,44 @@ def test_pdf_of_each_pile_with_libreoffice(tmp_path):
     for path in result.pdf_paths:
         assert Path(path).read_bytes().startswith(b"%PDF")
     assert not list((tmp_path / "out" / "01 - C1-T5P").glob("*.pdf"))  # 'merged': the files to print only
+
+
+def test_chart_drawn_with_each_piles_trucks(tmp_path):
+    kit, workbook, words, profile = _wizard_profile(tmp_path, separate_files=True, combined=False)
+    pl10 = next(t for t in profile.templates if t.file.endswith("22 - PL 10.docx"))
+    assert pl10.bindings["Biểu đồ 1: Thể tích bê tông"] == "bang.do_be_tong"  # suggested by the wizard
+    scan = next(w.scan for w in words if w.file.endswith("22 - PL 10.docx"))
+    chart = next(i for i in scan.inputs if i.kind == "chart")
+    assert chart.context == "Dữ liệu biểu đồ: Thể tích lũy kế (m3) | CĐ BT lý thuyết (m) | CĐ bê tông (m)"
+    result = DocumentGenerationService().run(GenerationRequest(profile, kit, workbook, tmp_path / "out"))
+    assert result.status == "completed", [str(i) for i in result.all_issues()]
+    points = {}
+    for folder in ("01 - C1-T5P", "02 - C2-T5P"):
+        with zipfile.ZipFile(tmp_path / "out" / folder / "22 - PL 10.docx") as zf:
+            xml = zf.read("word/charts/chart1.xml").decode()
+        points[folder] = xml.count("<c:pt ")
+    # 2 series x (X + Y) values of 5 trucks, then 4 trucks; plus the 2 series names
+    assert points == {"01 - C1-T5P": 2 * 2 * 5 + 2, "02 - C2-T5P": 2 * 2 * 4 + 2}
+    with zipfile.ZipFile(tmp_path / "out" / "01 - C1-T5P.docx") as zf:  # kept in the file per pile
+        assert any(n.startswith("word/charts/chart") for n in zf.namelist())
+
+
+def test_chart_with_other_columns_keeps_its_numbers(tmp_path):
+    from docgen.testing.coc_khoan_nhoi import add_line_chart
+
+    kit, workbook, _, _ = _wizard_profile(tmp_path, combined=False)
+    doc = Document()
+    add_line_chart(doc, "Khác", ["Ngày", "Nhiệt độ ngoài trời"], [[1, 30.0], [2, 31.0]])
+    doc.save(str(kit / "templates" / "98 - Khac.docx"))
+    analysis = q.analyze_workbook(workbook)
+    scan = q.scan_word(kit / "templates" / "98 - Khac.docx")
+    words = [
+        q.WordChoice("templates/98 - Khac.docx", scan, q.suggest(scan.inputs, q.value_options(analysis)))
+    ]
+    assert words[0].bindings == {}
+    profile = q.build_profile(analysis, words, profile_id="khac", name="Khác", combined=False)
+    result = DocumentGenerationService().run(
+        GenerationRequest(profile, kit, workbook, tmp_path / "o", rows=[6])
+    )
+    assert result.status == "completed"
+    assert any(i.code == "template.chart_unmatched" for i in result.all_issues())

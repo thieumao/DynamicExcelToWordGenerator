@@ -34,6 +34,8 @@ from docgen.infrastructure.word.markers import w
 _TEXT_PART = re.compile(r"^word/(document|header\d*|footer\d*)\.xml$")
 _PARSER = etree.XMLParser(resolve_entities=False, no_network=True, huge_tree=False)
 ROWS_VARIABLE = "b_rows"
+CHARTS_VARIABLE = "b_charts"
+"""Context entry with the data of the charts to refresh ({chart part: {'columns': …}})."""
 MERGE_MARK = "\ue000"
 """Put before the value of a cell to merge with the cells above that hold the same text
 (private-use character, removed after rendering)."""

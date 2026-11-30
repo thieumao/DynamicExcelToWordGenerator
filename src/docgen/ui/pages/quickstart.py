@@ -58,6 +58,7 @@ KINDS = {
     "blank": "blank after a label",
     "content_control": "Word input box",
     "form_field": "form field",
+    "chart": "chart",
 }
 MATCHED = QColor("#dcfce7")
 UNMATCHED = QColor("#fef9c3")
@@ -398,7 +399,9 @@ class QuickStartPage(QWidget):
             combo = QComboBox()
             combo.addItem(tr("— leave empty —") if item.kind == "marker" else tr("— leave as it is —"), None)
             group = ""
-            for option in self.options:
+            # a chart takes a whole detail sheet; the other places one value
+            choices = [o for o in self.options if (o.kind == "table") == (item.kind == "chart")]
+            for option in choices:
                 if option.group != group:
                     group = option.group
                     combo.insertSeparator(combo.count())

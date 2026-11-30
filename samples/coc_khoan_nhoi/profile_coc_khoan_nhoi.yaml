@@ -707,6 +707,20 @@ excel:
       description: ''
       value_side: right
       occurrence: 1
+    - id: the_tich_luy_ke_m3
+      header: Thể tích lũy kế (m3)
+      type: auto
+      required: false
+      description: ''
+      value_side: right
+      occurrence: 1
+    - id: cd_bt_ly_thuyet_m
+      header: CĐ BT lý thuyết (m)
+      type: auto
+      required: false
+      description: ''
+      value_side: right
+      occurrence: 1
     description: ''
   - id: ct3
     match:
@@ -1714,6 +1728,18 @@ collections:
     type: auto
     required: false
     description: ''
+  - name: the_tich_luy_ke_m3
+    source: the_tich_luy_ke_m3
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
+  - name: cd_bt_ly_thuyet_m
+    source: cd_bt_ly_thuyet_m
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
   description: ''
 - name: bang.lay_mau
   relationship: r_ct3
@@ -2118,6 +2144,7 @@ templates:
     Tổng Số mẫu: tong.do_be_tong.so_mau
     Họ tên tư vấn giám sát: chung.ho_ten_tu_van_giam_sat
     Họ tên cán bộ kỹ thuật: chung.ho_ten_can_bo_ky_thuat
+    'Biểu đồ 1: Thể tích bê tông': bang.do_be_tong
   missing_placeholder: empty
   section:
     mode: preserve

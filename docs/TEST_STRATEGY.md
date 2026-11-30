@@ -57,7 +57,10 @@ Bored-pile kit and PDF:
       'Xuất thêm PDF': Word runs hidden, one PDF per pile appears next to its Word file, no Word
       window or WINWORD.EXE process stays open afterwards.
 - [ ] Open `01 - C1-T5P.docx` in Word: pages in the order of the forms, each with its own margins;
-      repeated table rows (drilling log, trucks, samples) and totals correct; ☑/☐ shown.
+      repeated table rows (drilling log, trucks, samples) and totals correct; ☑/☐ shown;
+      'Vị trí lấy mẫu' cells merged per truck.
+- [ ] PL10 chart: the points are the pile's trucks; right click → Edit Data shows the same rows and
+      editing them in Word still works.
 
 Installer (first release):
 - [ ] `DocGen-Setup-<version>-x64.exe` installs without administrator rights; SmartScreen warning

@@ -639,5 +639,10 @@
  "hint:pdf.failed": "Đóng file nếu đang mở, kiểm tra Word/LibreOffice chạy được, rồi chạy lại (file Word vẫn đã được tạo).",
  "Also save PDF copies (needs Microsoft Word or LibreOffice)": "Xuất thêm PDF (cần Microsoft Word hoặc LibreOffice trên máy)",
  "{count} PDF file(s) saved.": "Đã lưu {count} file PDF.",
- "A second example, '{name}' (one set of documents per pile, with drilling log, concrete trucks and samples), is in {folder}; open it from the saved document sets.": "Bộ mẫu thứ hai '{name}' (mỗi cọc một bộ hồ sơ, có nhật ký khoan, xe bê tông, lấy mẫu) nằm ở {folder}; mở nó trong mục Bộ hồ sơ đã lưu."
+ "A second example, '{name}' (one set of documents per pile, with drilling log, concrete trucks and samples), is in {folder}; open it from the saved document sets.": "Bộ mẫu thứ hai '{name}' (mỗi cọc một bộ hồ sơ, có nhật ký khoan, xe bê tông, lấy mẫu) nằm ở {folder}; mở nó trong mục Bộ hồ sơ đã lưu.",
+ "chart": "biểu đồ",
+ "issue:template.chart_unmatched": "Biểu đồ '{placeholder}' (mẫu {template}) giữ nguyên số liệu: các cột dữ liệu của nó ({columns}) không trùng các cột của một bảng chi tiết",
+ "hint:template.chart_unmatched": "Trong Word (chuột phải vào biểu đồ → Chỉnh sửa dữ liệu), đặt tên các cột giống tên cột của sheet bảng chi tiết; cột đầu tiên là trục ngang.",
+ "issue:render.chart_failed": "Không cập nhật được biểu đồ, biểu đồ giữ số liệu của mẫu: {detail}",
+ "hint:render.chart_failed": "Kiểm tra dữ liệu của biểu đồ trong Word (chuột phải → Chỉnh sửa dữ liệu)."
 }

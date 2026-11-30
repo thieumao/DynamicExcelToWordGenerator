@@ -81,6 +81,7 @@ Last update: 2026-11-05 (version 0.1.0, branch `main`).
 - [ ] The customer's real Word forms for the bored-pile records (only the PDF print was available).
 - [x] Signers listed as 'name | role' below a title in mixed sheets (anchored labels: `section`,
       `value_side`, `occurrence`), merged cells for equal values of repeated rows ('(gộp ô)')
+- [x] Charts in Word forms drawn with each pile's rows (chart caches + embedded data refreshed)
 - [ ] Benchmarks on the reference Windows machine; confirm targets.
 - [ ] Code signing (company certificate), THIRD_PARTY_NOTICES.txt, legal review of LGPL obligations.
 - [ ] More construction templates from real customers (nghiệm thu giai đoạn, hoàn thành hạng mục,

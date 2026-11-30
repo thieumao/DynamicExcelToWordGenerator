@@ -317,14 +317,18 @@ def _pours(wb: Workbook) -> None:
             "CĐ ống đổ (m)",
             "CĐ bê tông (m)",
             "Số mẫu",
+            "Thể tích lũy kế (m3)",
+            "CĐ BT lý thuyết (m)",
         ]
     )
     for i in range(len(PILES)):
         trucks = 5 if i % 2 == 0 else 4
         level = -38.0
+        total = 0.0
         for k in range(trucks):
             volume = 11.0 if k < trucks - 1 else 4.5
             level += volume * 0.86
+            total += volume
             ws.append(
                 [
                     pile_name(i),
@@ -339,6 +343,8 @@ def _pours(wb: Workbook) -> None:
                     level - 9.5,
                     level,
                     3 if k < trucks - 1 else 2,
+                    total,
+                    round(-38.0 + total * 0.9, 2),
                 ]
             )
     for r in range(2, ws.max_row + 1):
@@ -347,6 +353,8 @@ def _pours(wb: Workbook) -> None:
         ws.cell(r, 9).number_format = "0.0"
         ws.cell(r, 10).number_format = "#,##0.00_ ;\\-#,##0.00\\ "
         ws.cell(r, 11).number_format = "#,##0.00_ ;\\-#,##0.00\\ "
+        ws.cell(r, 13).number_format = "0.0"
+        ws.cell(r, 14).number_format = "0.00"
 
 
 def _samples(wb: Workbook) -> None:
@@ -710,6 +718,102 @@ def drilling_template(path: Path) -> None:
     doc.save(str(path))
 
 
+CHART_COLUMNS = ["Thể tích lũy kế (m3)", "CĐ BT lý thuyết (m)", "CĐ bê tông (m)"]
+
+
+def add_line_chart(doc: Any, title: str, columns: list[str], rows: list[list[float]]) -> None:
+    """A Word line (XY) chart with its embedded data, as Insert → Chart makes it: the first
+    column gives the X values, the next ones the series."""
+    import io as _io
+
+    from docx.opc.constants import CONTENT_TYPE as CT
+    from docx.opc.constants import RELATIONSHIP_TYPE as RT
+    from docx.opc.packuri import PackURI
+    from docx.opc.part import Part
+    from docx.oxml import parse_xml
+
+    data = Workbook()
+    sheet = data.active
+    assert sheet is not None
+    sheet.title = "Sheet1"
+    sheet.append(columns)
+    for row in rows:
+        sheet.append(row)
+    blob = _io.BytesIO()
+    data.save(blob)
+    package = doc.part.package
+    count = len([p for p in package.iter_parts() if str(p.partname).startswith("/word/charts/chart")]) + 1
+    embedded = Part(
+        PackURI(f"/word/embeddings/Microsoft_Excel_Worksheet{count}.xlsx"),
+        CT.SML_SHEET,
+        blob.getvalue(),
+        package,
+    )
+
+    def cache(values: list[Any], numeric: bool = True) -> str:
+        points = "".join(f'<c:pt idx="{i}"><c:v>{v}</c:v></c:pt>' for i, v in enumerate(values))
+        head = "<c:formatCode>General</c:formatCode>" if numeric else ""
+        tag = "numCache" if numeric else "strCache"
+        return f'<c:{tag}>{head}<c:ptCount val="{len(values)}"/>{points}</c:{tag}>'
+
+    last = len(rows) + 1
+    series = ""
+    for k, name in enumerate(columns[1:], start=1):
+        letter = chr(65 + k)
+        series += (
+            f'<c:ser><c:idx val="{k - 1}"/><c:order val="{k - 1}"/>'
+            f"<c:tx><c:strRef><c:f>Sheet1!${letter}$1</c:f>{cache([name], numeric=False)}</c:strRef></c:tx>"
+            f'<c:marker><c:symbol val="circle"/><c:size val="5"/></c:marker>'
+            f"<c:xVal><c:numRef><c:f>Sheet1!$A$2:$A${last}</c:f>{cache([r[0] for r in rows])}"
+            "</c:numRef></c:xVal>"
+            f"<c:yVal><c:numRef><c:f>Sheet1!${letter}$2:${letter}${last}</c:f>{cache([r[k] for r in rows])}"
+            f'</c:numRef></c:yVal><c:smooth val="0"/></c:ser>'
+        )
+    axis = (
+        '<c:valAx><c:axId val="{id}"/><c:scaling><c:orientation val="minMax"/></c:scaling>'
+        '<c:delete val="0"/><c:axPos val="{pos}"/><c:majorGridlines/>'
+        "<c:title><c:tx><c:rich><a:bodyPr/><a:p><a:r><a:t>{title}</a:t></a:r></a:p></c:rich></c:tx>"
+        '<c:overlay val="0"/></c:title><c:numFmt formatCode="General" sourceLinked="1"/>'
+        '<c:tickLblPos val="nextTo"/><c:crossAx val="{cross}"/><c:crosses val="autoZero"/>'
+        '<c:crossBetween val="midCat"/></c:valAx>'
+    )
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" '
+        'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        '<c:roundedCorners val="0"/><c:chart>'
+        f"<c:title><c:tx><c:rich><a:bodyPr/><a:p><a:r><a:t>{title}</a:t></a:r></a:p></c:rich></c:tx>"
+        '<c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/>'
+        '<c:plotArea><c:layout/><c:scatterChart><c:scatterStyle val="lineMarker"/><c:varyColors val="0"/>'
+        f'{series}<c:axId val="501"/><c:axId val="502"/></c:scatterChart>'
+        + axis.format(id=501, pos="b", title=columns[0], cross=502)
+        + axis.format(id=502, pos="l", title="Cao độ bê tông (m)", cross=501)
+        + '</c:plotArea><c:legend><c:legendPos val="t"/><c:overlay val="0"/></c:legend>'
+        '<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart>'
+        '<c:externalData r:id="rId1"><c:autoUpdate val="0"/></c:externalData></c:chartSpace>'
+    )
+    chart = Part(PackURI(f"/word/charts/chart{count}.xml"), CT.DML_CHART, xml.encode("utf-8"), package)
+    assert chart.relate_to(embedded, RT.PACKAGE) == "rId1"
+    rid = doc.part.relate_to(chart, RT.CHART)
+    paragraph = doc.add_paragraph()
+    run = paragraph.add_run()
+    run._r.append(
+        parse_xml(
+            '<w:drawing xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
+            'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" '
+            'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+            'xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" '
+            'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+            '<wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="5400000" cy="2160000"/>'
+            f'<wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="{900 + count}" name="Biểu đồ {count}"/>'
+            "<wp:cNvGraphicFramePr/><a:graphic>"
+            '<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart">'
+            f'<c:chart r:id="{rid}"/></a:graphicData></a:graphic></wp:inline></w:drawing>'
+        )
+    )
+
+
 def pour_template(path: Path) -> None:
     """PL10: concrete pour, one line per truck and the totals."""
     doc = _word()
@@ -747,6 +851,8 @@ def pour_template(path: Path) -> None:
         ],
         ["Tổng", "", "", "", "", "", "", "<<Tổng Thể tích (m3)>>", "", "", "<<Tổng Số mẫu>>"],
     )
+    # the chart is drawn with the pile's trucks (its data columns are named like the sheet's)
+    add_line_chart(doc, "Thể tích bê tông", CHART_COLUMNS, [[0, -38.0, -38.0], [11, -28.1, -28.54]])
     _appendix_end(doc)
     path.parent.mkdir(parents=True, exist_ok=True)
     doc.save(str(path))

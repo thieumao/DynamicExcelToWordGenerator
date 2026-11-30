@@ -39,6 +39,7 @@ from docgen.domain.mapping.transforms import DEFAULT_REGISTRY, TransformContext,
 from docgen.domain.profile.models import MarkerConfig, MarkerStyle, Profile
 from docgen.infrastructure.excel.header_detect import detect_header_row
 from docgen.infrastructure.excel.sources import XlsxSource, column_letter, open_workbook
+from docgen.infrastructure.word.charts import find_charts
 from docgen.infrastructure.word.inspector import compile_template
 from docgen.infrastructure.word.repeat import strip_merge_suffix
 from docgen.infrastructure.word.spots import SpotOptions, process_spots
@@ -968,6 +969,18 @@ def _detail_options(sheet: SheetPlan, primary: SheetPlan, parts: ProfileParts) -
             )
     out.append(
         ValueOption(
+            coll,
+            f"{sheet.name} ▸ cả bảng (cho biểu đồ)",
+            group,
+            f"{len(mine)} dòng",
+            {},
+            tuple(h for h in sheet.headers if h),
+            base=False,
+            kind="table",
+        )
+    )
+    out.append(
+        ValueOption(
             f"dem.{name}",
             f"{sheet.name} ▸ Số dòng",
             group,
@@ -1047,6 +1060,11 @@ def scan_word(path: Path) -> WordScan:
         if spot.name not in seen:
             seen.add(spot.name)
             scan.inputs.append(WordInput(spot.name, spot.kind, spot.subtype, spot.context))
+    for chart in find_charts(converted.data):
+        if chart.name not in seen and len(chart.headers) >= 2:
+            seen.add(chart.name)
+            context = "Dữ liệu biểu đồ: " + " | ".join(chart.headers)
+            scan.inputs.append(WordInput(chart.name, "chart", "\t".join(chart.headers), context))
     return scan
 
 
@@ -1083,12 +1101,21 @@ def suggest(
 ) -> dict[str, str]:
     """input name -> option path, only for clear matches (never for 'ngày', 'tháng', …)."""
     result: dict[str, str] = {}
+    tables = [o for o in options if o.kind == "table"]
+    values = [o for o in options if o.kind != "table"]
     for item in inputs:
+        if item.kind == "chart":
+            # a chart: the detail sheet having every column of the chart's data
+            wanted = {V.normalize_label(h, accents=True) for h in item.subtype.split("\t") if h}
+            fits = [o.path for o in tables if wanted <= {V.normalize_label(n, accents=True) for n in o.names}]
+            if len(fits) == 1:
+                result[item.name] = fits[0]
+            continue
         name = strip_merge_suffix(item.name)  # '<<Vị trí lấy mẫu (gộp ô)>>'
         if _compact(name) in _GENERIC or len(_compact(name)) < 3:
             continue
         scored = sorted(
-            ((max(similarity(name, n) for n in (o.label, *o.names)), o.path) for o in options),
+            ((max(similarity(name, n) for n in (o.label, *o.names)), o.path) for o in values),
             reverse=True,
         )
         if not scored or scored[0][0] < threshold:
@@ -1203,7 +1230,11 @@ def build_profile(
                         "key_normalize": {"casefold": True},
                     }
                 )
-    rules = {o.path: o.rule for o in options.values() if (o.base or o.path in used) and not _is_total(o.path)}
+    rules = {
+        o.path: o.rule
+        for o in options.values()
+        if (o.base or o.path in used) and not _is_total(o.path) and o.kind != "table"
+    }
     upper_fields: set[str] = set()
     templates: list[dict[str, Any]] = []
     taken: set[str] = set()
@@ -1212,6 +1243,8 @@ def build_profile(
         kinds = {i.name: i.kind for i in choice.scan.inputs}
         for input_name, path in choice.bindings.items():
             option = options[path]
+            if option.kind == "table":
+                continue  # a chart drawn with a detail sheet
             if (
                 kinds.get(input_name) == "marker"
                 and _is_upper(input_name)

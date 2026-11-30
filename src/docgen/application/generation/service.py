@@ -69,7 +69,7 @@ from docgen.infrastructure.fs.safety import UnsafeFileError
 from docgen.infrastructure.pdf import available_converter, export_pdf
 from docgen.infrastructure.word.markers import leftover_patterns
 from docgen.infrastructure.word.merger import MergePart, WordMergeEngine
-from docgen.infrastructure.word.repeat import ROWS_VARIABLE
+from docgen.infrastructure.word.repeat import CHARTS_VARIABLE, ROWS_VARIABLE
 from docgen.infrastructure.word.verifier import verify_docx
 
 DEFAULT_COMBINED_NAME = "Tổng hợp - {profile.name}.docx"
@@ -480,6 +480,13 @@ class DocumentGenerationService:
                     for i, item in enumerate(items, start=1)
                 ]
             base[ROWS_VARIABLE] = rows
+        if tpl.charts:
+            charts: dict[str, dict[str, Any]] = {}
+            for part, (coll, fields) in tpl.charts.items():
+                items = get_path(ctx, coll)
+                items = items if isinstance(items, list) else []
+                charts[part] = {"columns": [[get_path(item, f) for item in items] for f in fields]}
+            base[CHARTS_VARIABLE] = charts
         return base
 
     def _included(

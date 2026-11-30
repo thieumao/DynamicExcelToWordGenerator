@@ -31,7 +31,8 @@ from docgen.domain.mapping.expressions import ExpressionError, make_environment
 from docgen.domain.mapping.transforms import DEFAULT_REGISTRY, TransformContext, format_decimal
 from docgen.domain.profile.models import MissingPolicy
 from docgen.infrastructure.fs.safety import is_within
-from docgen.infrastructure.word.repeat import has_merge_marks, merge_identical_cells
+from docgen.infrastructure.word.charts import refresh_charts
+from docgen.infrastructure.word.repeat import CHARTS_VARIABLE, has_merge_marks, merge_identical_cells
 from docgen.infrastructure.word.spots import FORM_FILTERS
 
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".bmp"}
@@ -179,6 +180,20 @@ class TemplateRenderer:
         tpl.save(str(output))
         if has_merge_marks(template_bytes):
             merge_identical_cells(output)
+        charts = context.get(CHARTS_VARIABLE)
+        if isinstance(charts, Mapping) and charts:
+            for problem in refresh_charts(output, charts):
+                issues.append(
+                    make_issue(
+                        "render.chart_failed",
+                        Severity.WARNING,
+                        Category.RENDER,
+                        f"A chart could not be updated and keeps the numbers of the form: {problem}",
+                        suggestion="Check the chart's data in Word (right click → Edit Data).",
+                        template=template_id,
+                        detail=problem,
+                    )
+                )
         return RenderResult(output, issues, missing)
 
     # ------------------------------------------------------------------

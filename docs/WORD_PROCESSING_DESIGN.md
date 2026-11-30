@@ -254,6 +254,20 @@ the marked cell above it in the same grid column when their texts are equal (`w:
 restart/continue, the following cells emptied, `w:vAlign center` on the first) and removes the
 marks.
 
+### Charts drawn with each document's rows (`infrastructure/word/charts.py`)
+
+A chart inserted in Word keeps its numbers in the chart part (cached values) and in an embedded
+workbook ('Edit Data'). `find_charts` reads the column titles of the embedded workbook's first row;
+when they are all columns of one list of the profile (matched like other names – case, accents,
+`suggest_identifier`), `prepare_template` binds the chart (or the wizard does, under the name
+'Biểu đồ N: <title>'). At render time `refresh_charts` rewrites, for each series, the
+categories / X values (first column) and the values (`c:cat`/`c:xVal`, `c:val`/`c:yVal`: numRef or
+strRef, `ptCount`, points, `c:f` ranges, number format of the Excel column) and the embedded
+workbook; type, colours, axes and titles are untouched. More series than columns keep their
+numbers. A chart that matches nothing is reported (info) and kept; a failure is a warning and the
+document is still written. Charts pasted as pictures or linked to an external workbook are not
+refreshed. docxcompose copies chart parts and their embeddings when forms are combined.
+
 ### PDF copies (`infrastructure/pdf.py`)
 
 `output.pdf: merged | all` writes a PDF next to the merged files (and the combined file) or every
