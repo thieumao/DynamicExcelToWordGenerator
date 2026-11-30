@@ -132,7 +132,27 @@ def main() -> int:
     )
     produced = sorted(p.name for p in (work / "out_xd").glob("*.docx"))
     assert len(produced) == 12 and "Tổng hợp nghiệm thu vật liệu.docx" in produced, produced
-    validate_outputs([work / "out_a", work / "out_b", work / "out_c", work / "out_xd"], work)
+    # bored-pile kit: one file per pile with every form in order + each form in a folder per pile
+    k = work / "samples" / "coc_khoan_nhoi"
+    run(
+        [
+            cli,
+            "generate",
+            "--profile",
+            str(k / "profile_coc_khoan_nhoi.yaml"),
+            "--excel",
+            str(k / "HoSo_CocKhoanNhoi.xlsx"),
+            "--out",
+            str(work / "out_coc"),
+        ]
+    )
+    piles = sorted(p.name for p in (work / "out_coc").glob("*.docx"))
+    assert len(piles) == 6 and piles[0] == "01 - C1-T5P.docx", piles
+    forms = sorted((work / "out_coc" / "01 - C1-T5P").glob("*.docx"))
+    assert len(forms) == 10, f"expected 10 forms for the first pile, got {len(forms)}"
+    validate_outputs(
+        [work / "out_a", work / "out_b", work / "out_c", work / "out_xd", work / "out_coc"], work
+    )
     env = dict(
         os.environ,
         QT_QPA_PLATFORM=os.environ.get("QT_QPA_PLATFORM", "offscreen"),

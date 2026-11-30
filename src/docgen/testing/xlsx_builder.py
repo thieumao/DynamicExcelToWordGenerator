@@ -121,6 +121,23 @@ def inject_cached_values(path: Path, sheet_index: int, values: Mapping[str, Any]
         shutil.rmtree(tmp_dir, ignore_errors=True)
 
 
+def saved_by_excel(path: Path) -> None:
+    """Drop openpyxl's 'recalculate everything when opening' flag: a workbook saved by Excel
+    stores the results and does not carry it."""
+    tmp_dir = Path(tempfile.mkdtemp())
+    try:
+        tmp = tmp_dir / "out.xlsx"
+        with zipfile.ZipFile(path) as zin, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zout:
+            for item in zin.infolist():
+                data = zin.read(item.filename)
+                if item.filename == "xl/workbook.xml":
+                    data = re.sub(rb'\s+fullCalcOnLoad="(?:1|true)"', b"", data)
+                zout.writestr(item, data)
+        shutil.move(str(tmp), str(path))
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+
+
 def _cached_cell(value: Any) -> Callable[[re.Match[str]], str]:
     def replace(m: re.Match[str]) -> str:
         if isinstance(value, str):  # a text result: t="str"

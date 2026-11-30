@@ -21,7 +21,7 @@ from typing import Any
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
 
-from docgen.testing.xlsx_builder import inject_cached_values
+from docgen.testing.xlsx_builder import inject_cached_values, saved_by_excel
 
 WORKBOOK_NAME = "HoSo_CocKhoanNhoi.xlsx"
 
@@ -127,8 +127,8 @@ def _ds_coc(wb: Workbook, realistic: bool) -> dict[str, Any]:
             length,
             2,
             f"=H{r}-G{r}",
-            {40: 45.787, 44: 50.367}[length],
-            {40: 3234.63, 44: 3558.093}[length],
+            {40: 45.787, 44: 50.367, 45: 51.512}[length],
+            {40: 3234.63, 44: 3558.093, 45: 3638.96}[length],
             day,
             f"=L{r}+1",
             x,
@@ -376,7 +376,7 @@ def _rebar(wb: Workbook) -> None:
         ]
     )
     n = 0
-    for length in (40, 44):
+    for length in (40, 44, 45):
         for k, (mark, diameter) in enumerate((("P1A", 25), ("P1B", 25), ("P2", 25), ("P3", 16), ("P4", 10))):
             n += 1
             pieces = 10 if diameter == 25 else 24
@@ -417,6 +417,7 @@ def write_workbook(path: Path, *, realistic: bool = False) -> Path:
     if realistic:
         inject_cached_values(path, names.index("DATA") + 1, cached_data)
         inject_cached_values(path, names.index("LIST") + 1, cached_list)
+    saved_by_excel(path)
     return path
 
 

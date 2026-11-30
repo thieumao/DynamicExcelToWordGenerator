@@ -191,6 +191,11 @@ collections:
 
 In Word: `{%tr for p in employee.projects %} … {{ p.name }} … {%tr endfor %}`.
 
+Without writing tags: bind a placeholder of a table row to an item path with `[]`
+(`bindings: {"Từ giờ": "bang.nhat_ky_khoan[].tu_gio"}`; `bang.nhat_ky_khoan[]#` = 1, 2, 3 …).
+The row – or the run of adjacent rows bound to the same list – is repeated once per item
+(`infrastructure/word/repeat.py`); see WORD_PROCESSING_DESIGN §3.
+
 ### Aggregations
 
 ```yaml
@@ -311,12 +316,47 @@ advanced pages. Its naming:
 | List sheet (one row = one set of documents) | sheet `ds`, fields `dong.<column>` |
 | General-information sheets | sheets `tt1`, `tt2`… (`layout: key_value`), relationships `r_tt1`… without keys, fields `chung.<label>` |
 | Lookup sheets | sheets `tc1`…, one relationship `r_<code column>` per code column, fields `tra.<code column>.<column>` |
-| Variants (created only when used) | dates: `…_bang_chu` (ngày … tháng … năm …), `…_ngay`, `…_thang`, `…_nam`; times: `…_gio` (08 giờ 30); numbers ≥ 1000: `…_bang_chu`, integers: `…_phan_cach` (1.234.567); file names `*.png/jpg…`: `type: image` |
+| Detail sheets (several rows per row of the list) | sheets `ct1`…, relationship `r_ct1` (`one_to_many`, through a column with the same title, e.g. *Tên cọc*), collection `bang.<sheet>` with item fields; `bang.<sheet>[]#` (line number), aggregations `tong.<sheet>.<column>` (sum, keeps the column's number format) and `dem.<sheet>` (count) when used |
+| Variants (created only when used) | dates: `…_bang_chu` (ngày … tháng … năm …), `…_ngay`, `…_thang`, `…_nam`, `…_hom_truoc` (the day before), `…_hom_truoc_bang_chu`; times: `…_gio` (08 giờ 30), `…_gio_phut` (08 giờ 30 phút), `…_h` (08h 30'), `…_h_lien` (08h30'); numbers ≥ 1000: `…_bang_chu`, integers: `…_phan_cach` (1.234.567); file names `*.png/jpg…`: `type: image`; markers written in capitals: `…_in_hoa` (`upper`) |
 | Templates | id from the file name, marker style detected (`custom <<…>>`, `mergefield` or `jinja`), `bindings` = the user's choices, `missing_placeholder: empty` (unmatched inputs were left empty on purpose) |
-| Output | `merged_filename: "{unit.index:02d} - {dong.<name column>}.docx"`, optional `combined_filename` |
+| Output | `merged_filename: "{unit.index:02d} - {dong.<name column>}.docx"`; forms as their own files in a folder per row: `individual_filename: "<row name>/{template.name}.docx"` (`{template.position:02d} - ` added when the Word file names are not numbered); optional `combined_filename`; `pdf: merged` when PDF copies are wanted |
 
-Lookups are detected when a unique column of another sheet contains at least 80 % of the values of a
-list column. Sequences 1, 2, 3… (STT) are never treated as codes.
+How the sheets are recognised (checked against a real contractor workbook made for printing one
+pile at a time):
+
+- **List:** the biggest table whose header row holds real titles (not codes, numbers, times or
+  values found again below), with a column naming each row, that is neither a page computed from
+  other sheets (more than 30 % of its cells are formulas reading other sheets) nor the details of
+  another table.
+- **Headers:** a sparse row of group names right above the header prefixes its columns
+  (`Xe 1 ▸ BIỂN SỐ`); a header starting with '-' continues the one before; repeated Excel headers
+  are bound by column letter (`position`).
+- **General information:** a sheet of 'label | value' lines, or at least three `Label:` lines in a
+  sheet that also holds other tables (not inside a detected table, not in a page with ≥ 10 merged
+  ranges). Values whose formula reads the list sheet – directly or through other formula cells – are
+  right for the row selected in Excel only and are left out (and named in the wizard).
+- **Lookups:** a unique column of another sheet contains at least 80 % of the values of a list
+  column. Sequences 1, 2, 3… (STT) are never treated as codes; numbers, dates and times only link
+  through columns of the same name.
+- **Details:** a column with the same title as a list column, whose values repeat and are all found
+  in the list (covering at least half of the list's values), and that is not a code of a lookup.
+
+## 8b. Numbers as Excel shows them
+
+Numbers read from cells with a number format keep it (`ExcelFloat` / `ExcelInt` in
+`domain/data/excel_format.py`; the format is the most common one of the column, or the cell's own
+for general-information sheets). The renderer writes them with that format and the profile's
+separators: `0.00` → `4,76`, `#,##0.000` → `1.938,165`, `"Phụ lục số "00` → `Phụ lục số 02`,
+accounting formats, three sections, percent, thousands scaling. Arithmetic gives plain numbers;
+sums of a column with one format keep it. Without a format, floats are written with at most 15
+significant digits (no `4,760000000000001`). Dates, fractions and scientific formats keep the
+previous behaviour.
+
+The loader also reports (one warning per column):
+
+- `excel.volatile_formula`: RAND, RANDBETWEEN, RANDARRAY, NOW, TODAY – the value changes at every
+  recalculation, so documents may not match an earlier print;
+- `excel.number_as_date`: a date before 1 March 1900, i.e. a number formatted as a date by mistake.
 
 ## 9. Output naming
 

@@ -69,6 +69,8 @@ class GenerationRequest:
     header_overrides: dict[str, int] = field(default_factory=dict)
     combined: bool | None = None
     """One extra file with every generated document, to print (None = output.combined_filename)."""
+    pdf: str | None = None
+    """'none' | 'merged' | 'all': PDF copies (None = the profile's output.pdf)."""
 
 
 STATUS_OK = "ok"
@@ -125,6 +127,8 @@ class JobResult:
     report_path: str = ""
     combined_path: str = ""
     """The single file with every document of the job, when requested."""
+    pdf_paths: list[str] = field(default_factory=list)
+    """PDF copies written next to their Word files."""
     stage_seconds: dict[str, float] = field(default_factory=dict)
 
     @property

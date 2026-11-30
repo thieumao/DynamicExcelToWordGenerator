@@ -601,6 +601,11 @@ class GenerationConfig(_Model):
 
 
 class OutputConfig(_Model):
+    pdf: Literal["none", "merged", "all"] = Field(
+        default="none",
+        description="also save PDF copies: of the merged/combined files, or of every file "
+        "(needs Microsoft Word on Windows, or LibreOffice)",
+    )
     merged_filename: str = "{profile.id}_{unit.index}.docx"
     individual_filename: str = "{template.id}_{unit.index}.docx"
     subfolder: str | None = None

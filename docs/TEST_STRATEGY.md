@@ -44,7 +44,20 @@ Synthetic fixtures do not prove compatibility with every customer file. For each
 4. Add a regression test (structure snapshot like `test_formatting_preservation.py`) for every
    feature of their templates that is not yet covered.
 
+The first real workbook (bored-pile quality records) could not be stored in the repository; its
+structure is reproduced by `docgen/testing/coc_khoan_nhoi.py` (`write_workbook(realistic=True)` adds
+a mixed 'DATA' sheet with a pile selector, a print page, RANDBETWEEN formulas and a number formatted
+as a date) and covered by `tests/integration/test_coc_khoan_nhoi.py`, `tests/unit/test_excel_format.py`,
+`tests/unit/test_pdf.py`, the Open XML SDK conformance corpus, the UI tests and the packaged smoke test.
+
 ## Manual checklist (Windows + Microsoft Word) – required before calling a customer "supported"
+
+Bored-pile kit and PDF:
+- [ ] Home → 'Dùng thử hồ sơ mẫu' → open 'Hồ sơ KCS cọc khoan nhồi (mẫu)' → Tạo tài liệu with
+      'Xuất thêm PDF': Word runs hidden, one PDF per pile appears next to its Word file, no Word
+      window or WINWORD.EXE process stays open afterwards.
+- [ ] Open `01 - C1-T5P.docx` in Word: pages in the order of the forms, each with its own margins;
+      repeated table rows (drilling log, trucks, samples) and totals correct; ☑/☐ shown.
 
 Installer (first release):
 - [ ] `DocGen-Setup-<version>-x64.exe` installs without administrator rights; SmartScreen warning

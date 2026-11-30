@@ -295,7 +295,26 @@ def test_simple_mode_hides_setup_pages_and_example_runs(qtbot, tmp_path, monkeyp
     install_construction_kit(state.repo, folder)
     assert excel.stat().st_mtime_ns == stamp
     names = {home.profiles.item(i).text() for i in range(home.profiles.count())}
-    assert names == {"Hồ sơ nghiệm thu công việc xây dựng (mẫu)", "Nghiệm thu vật liệu đầu vào (mẫu)"}
+    assert names == {
+        "Hồ sơ nghiệm thu công việc xây dựng (mẫu)",
+        "Nghiệm thu vật liệu đầu vào (mẫu)",
+        "Hồ sơ KCS cọc khoan nhồi (mẫu)",
+    }
+    # the bored-pile example is ready next to it, and runs as saved
+    from docgen.application.generation.job import GenerationRequest
+    from docgen.application.generation.service import DocumentGenerationService
+    from docgen.application.starter import install_pile_kit
+
+    pile_folder = tmp_path / "Documents" / "DocGen" / "Mẫu - Hồ sơ cọc khoan nhồi"
+    assert "cọc khoan nhồi" in home.sample_hint.text()
+    profile_id, pile_excel = install_pile_kit(state.repo, pile_folder)
+    result = DocumentGenerationService().run(
+        GenerationRequest(
+            state.repo.load(profile_id), state.repo.directory(profile_id), pile_excel, tmp_path / "coc"
+        )
+    )
+    assert result.status == "completed" and not result.warning_count, [str(i) for i in result.all_issues()]
+    assert len(list((tmp_path / "coc").glob("*.docx"))) == 6
 
 
 def test_saved_set_reopens_with_its_excel_file_and_folder(qtbot, tmp_path, monkeypatch):

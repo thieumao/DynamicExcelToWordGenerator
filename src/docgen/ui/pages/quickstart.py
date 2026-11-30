@@ -214,6 +214,8 @@ class QuickStartPage(QWidget):
         self.combined = QCheckBox(tr("Also make one file with every row, ready to print"))
         self.combined.setChecked(True)
         form.addRow("", self.combined)
+        self.pdf = QCheckBox(tr("Also save PDF copies (needs Microsoft Word or LibreOffice)"))
+        form.addRow("", self.pdf)
         self.output = PathPicker(folder=True)
         form.addRow(tr("Save the documents in"), self.output)
         v.addWidget(box)
@@ -501,6 +503,7 @@ class QuickStartPage(QWidget):
                 one_file_per_row=self.per_row.isChecked(),
                 separate_files=self.per_form.isChecked(),
                 combined=self.combined.isChecked(),
+                pdf=self.pdf.isChecked(),
             )
             repo.save(profile)
         except (OSError, ValueError) as exc:

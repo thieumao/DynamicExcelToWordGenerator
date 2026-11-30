@@ -1,0 +1,1994 @@
+schema_version: 1
+profile:
+  id: ho_so_coc_khoan_nhoi
+  name: Hồ sơ KCS cọc khoan nhồi (mẫu)
+  version: 1
+  description: 'Tạo nhanh từ HoSo_CocKhoanNhoi.xlsx: mỗi dòng của sheet ''DS COC'' tạo một bộ tài liệu.'
+  locale: vi_VN
+formatting:
+  date_format: '%d/%m/%Y'
+  datetime_format: '%d/%m/%Y %H:%M'
+  decimal_separator: ','
+  thousands_separator: .
+  currency_symbol: ₫
+  currency_position: suffix
+  currency_decimals: 0
+  true_text: Có
+  false_text: Không
+  input_date_formats:
+  - '%d/%m/%Y'
+  - '%Y-%m-%d'
+  - '%d-%m-%Y'
+  - '%d.%m.%Y'
+excel:
+  primary: ds
+  sheets:
+  - id: ds
+    match:
+      name: DS COC
+    layout: table
+    header:
+      mode: fixed
+      row: 5
+      rows: 1
+      scan_rows: 30
+      joiner: ' '
+      fill_merged: true
+    data:
+      stop_after_blank_rows: 0
+      skip_blank_rows: true
+    columns:
+    - id: stt
+      header: STT
+      type: auto
+      required: false
+      description: ''
+    - id: tru
+      header: Trụ
+      type: auto
+      required: false
+      description: ''
+    - id: coc
+      header: Cọc
+      type: auto
+      required: false
+      description: ''
+    - id: ten_coc
+      header: Tên cọc
+      type: auto
+      required: false
+      description: ''
+    - id: nhanh_cau
+      header: Nhánh cầu
+      type: auto
+      required: false
+      description: ''
+    - id: ma_cau_so_bb
+      header: Mã cầu (số BB)
+      type: auto
+      required: false
+      description: ''
+    - id: chieu_dai_coc_l_m
+      header: Chiều dài cọc L (m)
+      type: auto
+      required: false
+      description: ''
+    - id: cd_day_be_m
+      header: CĐ đáy bệ (m)
+      type: auto
+      required: false
+      description: ''
+    - id: cd_mui_coc_tk_m
+      header: CĐ mũi cọc TK (m)
+      type: auto
+      required: false
+      description: ''
+    - id: bt_coc_c30_tk_m3
+      header: BT cọc C30 TK (m3)
+      type: auto
+      required: false
+      description: ''
+    - id: thep_d_18_kg
+      header: Thép D>18 (kg)
+      type: auto
+      required: false
+      description: ''
+    - id: ngay_thi_cong
+      header: Ngày thi công
+      type: auto
+      required: false
+      description: ''
+    - id: ngay_do_be_tong
+      header: Ngày đổ bê tông
+      type: auto
+      required: false
+      description: ''
+    - id: x_tim_coc_tk_m
+      header: X tim cọc TK (m)
+      type: auto
+      required: false
+      description: ''
+    - id: y_tim_coc_tk_m
+      header: Y tim cọc TK (m)
+      type: auto
+      required: false
+      description: ''
+    - id: cd_dinh_vach_tt_m
+      header: CĐ đỉnh vách TT (m)
+      type: auto
+      required: false
+      description: ''
+    - id: bentonite_truoc_ha_long_ty_trong
+      header: Bentonite trước hạ lồng - tỷ trọng
+      type: auto
+      required: false
+      description: ''
+    - id: bentonite_truoc_ha_long_do_nhot_s
+      header: '- độ nhớt (s)'
+      position: R
+      type: auto
+      required: false
+      description: ''
+    - id: bentonite_truoc_do_bt_ty_trong
+      header: Bentonite trước đổ BT - tỷ trọng
+      type: auto
+      required: false
+      description: ''
+    - id: bentonite_truoc_do_bt_do_nhot_s
+      header: '- độ nhớt (s)'
+      position: T
+      type: auto
+      required: false
+      description: ''
+    - id: bt_thuc_te_m3
+      header: BT thực tế (m3)
+      type: auto
+      required: false
+      description: ''
+    - id: xe_1_bien_so
+      header: BIỂN SỐ
+      position: V
+      type: auto
+      required: false
+      description: ''
+    - id: xe_1_den
+      header: ĐẾN
+      position: W
+      type: auto
+      required: false
+      description: ''
+    - id: xe_1_do
+      header: ĐỔ
+      position: X
+      type: auto
+      required: false
+      description: ''
+    - id: xe_1_kl
+      header: KL
+      position: Y
+      type: auto
+      required: false
+      description: ''
+    - id: xe_2_bien_so
+      header: BIỂN SỐ
+      position: Z
+      type: auto
+      required: false
+      description: ''
+    - id: xe_2_den
+      header: ĐẾN
+      position: AA
+      type: auto
+      required: false
+      description: ''
+    - id: xe_2_do
+      header: ĐỔ
+      position: AB
+      type: auto
+      required: false
+      description: ''
+    - id: xe_2_kl
+      header: KL
+      position: AC
+      type: auto
+      required: false
+      description: ''
+    - id: xe_3_bien_so
+      header: BIỂN SỐ
+      position: AD
+      type: auto
+      required: false
+      description: ''
+    - id: xe_3_den
+      header: ĐẾN
+      position: AE
+      type: auto
+      required: false
+      description: ''
+    - id: xe_3_do
+      header: ĐỔ
+      position: AF
+      type: auto
+      required: false
+      description: ''
+    - id: xe_3_kl
+      header: KL
+      position: AG
+      type: auto
+      required: false
+      description: ''
+    description: ''
+  - id: tt1
+    match:
+      name: Thông tin chung
+    layout: key_value
+    header:
+      mode: auto
+      rows: 1
+      scan_rows: 30
+      joiner: ' '
+      fill_merged: true
+    data:
+      stop_after_blank_rows: 0
+      skip_blank_rows: true
+    columns:
+    - id: du_an
+      header: Dự án
+      type: auto
+      required: false
+      description: ''
+    - id: goi_thau
+      header: Gói thầu
+      type: auto
+      required: false
+      description: ''
+    - id: cong_trinh
+      header: Công trình
+      type: auto
+      required: false
+      description: ''
+    - id: dia_diem_xay_dung
+      header: Địa điểm xây dựng
+      type: auto
+      required: false
+      description: ''
+    - id: chu_dau_tu
+      header: Chủ đầu tư
+      type: auto
+      required: false
+      description: ''
+    - id: tu_van_giam_sat
+      header: Tư vấn giám sát
+      type: auto
+      required: false
+      description: ''
+    - id: nha_thau_thi_cong
+      header: Nhà thầu thi công
+      type: auto
+      required: false
+      description: ''
+    - id: ho_ten_tu_van_giam_sat
+      header: Họ tên tư vấn giám sát
+      type: auto
+      required: false
+      description: ''
+    - id: chuc_vu_tu_van_giam_sat
+      header: Chức vụ tư vấn giám sát
+      type: auto
+      required: false
+      description: ''
+    - id: ho_ten_can_bo_ky_thuat
+      header: Họ tên cán bộ kỹ thuật
+      type: auto
+      required: false
+      description: ''
+    - id: chuc_vu_can_bo_ky_thuat
+      header: Chức vụ cán bộ kỹ thuật
+      type: auto
+      required: false
+      description: ''
+    - id: nguoi_ky_phieu_yeu_cau
+      header: Người ký phiếu yêu cầu
+      type: auto
+      required: false
+      description: ''
+    - id: don_vi_thi_nghiem
+      header: Đơn vị thí nghiệm
+      type: auto
+      required: false
+      description: ''
+    - id: ho_ten_thi_nghiem_vien
+      header: Họ tên thí nghiệm viên
+      type: auto
+      required: false
+      description: ''
+    description: ''
+  - id: tc1
+    match:
+      name: Lịch nghiệm thu
+    layout: table
+    header:
+      mode: auto
+      rows: 1
+      scan_rows: 30
+      joiner: ' '
+      fill_merged: true
+    data:
+      stop_after_blank_rows: 0
+      skip_blank_rows: true
+    columns:
+    - id: ten_coc
+      header: Tên cọc
+      type: auto
+      required: false
+      description: ''
+    - id: bb01_ngay
+      header: BB01 Ngày
+      type: auto
+      required: false
+      description: ''
+    - id: bb01_gio_bat_dau
+      header: BB01 Giờ bắt đầu
+      type: auto
+      required: false
+      description: ''
+    - id: bb01_gio_ket_thuc
+      header: BB01 Giờ kết thúc
+      type: auto
+      required: false
+      description: ''
+    - id: bb01_so_phieu_yeu_cau
+      header: BB01 Số phiếu yêu cầu
+      type: auto
+      required: false
+      description: ''
+    - id: bb02_ngay
+      header: BB02 Ngày
+      type: auto
+      required: false
+      description: ''
+    - id: bb02_gio_bat_dau
+      header: BB02 Giờ bắt đầu
+      type: auto
+      required: false
+      description: ''
+    - id: bb02_gio_ket_thuc
+      header: BB02 Giờ kết thúc
+      type: auto
+      required: false
+      description: ''
+    - id: bb02_so_phieu_yeu_cau
+      header: BB02 Số phiếu yêu cầu
+      type: auto
+      required: false
+      description: ''
+    - id: bb05_ngay
+      header: BB05 Ngày
+      type: auto
+      required: false
+      description: ''
+    - id: bb05_gio_bat_dau
+      header: BB05 Giờ bắt đầu
+      type: auto
+      required: false
+      description: ''
+    - id: bb05_gio_ket_thuc
+      header: BB05 Giờ kết thúc
+      type: auto
+      required: false
+      description: ''
+    - id: bb05_so_phieu_yeu_cau
+      header: BB05 Số phiếu yêu cầu
+      type: auto
+      required: false
+      description: ''
+    - id: bb10_ngay
+      header: BB10 Ngày
+      type: auto
+      required: false
+      description: ''
+    - id: bb10_gio_bat_dau
+      header: BB10 Giờ bắt đầu
+      type: auto
+      required: false
+      description: ''
+    - id: bb10_gio_ket_thuc
+      header: BB10 Giờ kết thúc
+      type: auto
+      required: false
+      description: ''
+    - id: bb10_so_phieu_yeu_cau
+      header: BB10 Số phiếu yêu cầu
+      type: auto
+      required: false
+      description: ''
+    description: ''
+  - id: ct1
+    match:
+      name: Nhật ký khoan
+    layout: table
+    header:
+      mode: auto
+      rows: 1
+      scan_rows: 30
+      joiner: ' '
+      fill_merged: true
+    data:
+      stop_after_blank_rows: 0
+      skip_blank_rows: true
+    columns:
+    - id: ten_coc
+      header: Tên cọc
+      type: auto
+      required: false
+      description: ''
+    - id: ngay
+      header: Ngày
+      type: auto
+      required: false
+      description: ''
+    - id: tu_gio
+      header: Từ giờ
+      type: auto
+      required: false
+      description: ''
+    - id: den_gio
+      header: Đến giờ
+      type: auto
+      required: false
+      description: ''
+    - id: cao_do_tu_m
+      header: Cao độ từ (m)
+      type: auto
+      required: false
+      description: ''
+    - id: cao_do_den_m
+      header: Cao độ đến (m)
+      type: auto
+      required: false
+      description: ''
+    - id: lop_tk
+      header: Lớp TK
+      type: auto
+      required: false
+      description: ''
+    - id: lop_tt
+      header: Lớp TT
+      type: auto
+      required: false
+      description: ''
+    - id: mo_ta
+      header: Mô tả
+      type: auto
+      required: false
+      description: ''
+    description: ''
+  - id: ct2
+    match:
+      name: Đổ bê tông
+    layout: table
+    header:
+      mode: auto
+      rows: 1
+      scan_rows: 30
+      joiner: ' '
+      fill_merged: true
+    data:
+      stop_after_blank_rows: 0
+      skip_blank_rows: true
+    columns:
+    - id: ten_coc
+      header: Tên cọc
+      type: auto
+      required: false
+      description: ''
+    - id: xe_so
+      header: Xe số
+      type: auto
+      required: false
+      description: ''
+    - id: bien_so_xe
+      header: Biển số xe
+      type: auto
+      required: false
+      description: ''
+    - id: gio_den
+      header: Giờ đến
+      type: auto
+      required: false
+      description: ''
+    - id: cho_phut
+      header: Chờ (phút)
+      type: auto
+      required: false
+      description: ''
+    - id: gio_do
+      header: Giờ đổ
+      type: auto
+      required: false
+      description: ''
+    - id: do_sut_cm
+      header: Độ sụt (cm)
+      type: auto
+      required: false
+      description: ''
+    - id: nhiet_do_c
+      header: Nhiệt độ (°C)
+      type: auto
+      required: false
+      description: ''
+    - id: the_tich_m3
+      header: Thể tích (m3)
+      type: auto
+      required: false
+      description: ''
+    - id: cd_ong_do_m
+      header: CĐ ống đổ (m)
+      type: auto
+      required: false
+      description: ''
+    - id: cd_be_tong_m
+      header: CĐ bê tông (m)
+      type: auto
+      required: false
+      description: ''
+    - id: so_mau
+      header: Số mẫu
+      type: auto
+      required: false
+      description: ''
+    description: ''
+  - id: ct3
+    match:
+      name: Lấy mẫu
+    layout: table
+    header:
+      mode: auto
+      rows: 1
+      scan_rows: 30
+      joiner: ' '
+      fill_merged: true
+    data:
+      stop_after_blank_rows: 0
+      skip_blank_rows: true
+    columns:
+    - id: ten_coc
+      header: Tên cọc
+      type: auto
+      required: false
+      description: ''
+    - id: ky_hieu_mau
+      header: Ký hiệu mẫu
+      type: auto
+      required: false
+      description: ''
+    - id: vi_tri_lay_mau
+      header: Vị trí lấy mẫu
+      type: auto
+      required: false
+      description: ''
+    - id: don_vi
+      header: Đơn vị
+      type: auto
+      required: false
+      description: ''
+    - id: so_luong
+      header: Số lượng
+      type: auto
+      required: false
+      description: ''
+    - id: yeu_cau_thi_nghiem
+      header: Yêu cầu thí nghiệm
+      type: auto
+      required: false
+      description: ''
+    description: ''
+  - id: ct4
+    match:
+      name: Bảng thép
+    layout: table
+    header:
+      mode: auto
+      rows: 1
+      scan_rows: 30
+      joiner: ' '
+      fill_merged: true
+    data:
+      stop_after_blank_rows: 0
+      skip_blank_rows: true
+    columns:
+    - id: stt
+      header: STT
+      type: auto
+      required: false
+      description: ''
+    - id: chieu_dai_coc_l_m
+      header: Chiều dài cọc L (m)
+      type: auto
+      required: false
+      description: ''
+    - id: ky_hieu
+      header: Ký hiệu
+      type: auto
+      required: false
+      description: ''
+    - id: duong_kinh
+      header: Đường kính
+      type: auto
+      required: false
+      description: ''
+    - id: chieu_dai_mm
+      header: Chiều dài (mm)
+      type: auto
+      required: false
+      description: ''
+    - id: so_luong
+      header: Số lượng
+      type: auto
+      required: false
+      description: ''
+    - id: khoi_luong_kg
+      header: Khối lượng (kg)
+      type: auto
+      required: false
+      description: ''
+    description: ''
+  formula_policy: cached_warn
+  header_matching:
+    casefold: true
+    strip_accents: false
+    collapse_whitespace: true
+  csv_encodings:
+  - utf-8-sig
+  - utf-16
+  - cp1258
+relationships:
+- id: r_tt1
+  from: ds
+  to: tt1
+  cardinality: many_to_one
+  match: unique
+  on_missing: error
+  on_duplicate: error
+  empty_key_is_missing: false
+  key_normalize:
+    trim: true
+    casefold: false
+    numeric_text: true
+    strip_leading_zeros: false
+    strip_accents: false
+  description: ''
+- id: r_ten_coc
+  from: ds
+  to: tc1
+  keys:
+  - from: ten_coc
+    to: ten_coc
+  cardinality: many_to_one
+  match: unique
+  on_missing: error
+  on_duplicate: error
+  empty_key_is_missing: false
+  key_normalize:
+    trim: true
+    casefold: true
+    numeric_text: true
+    strip_leading_zeros: false
+    strip_accents: false
+  description: ''
+- id: r_ct1
+  from: ds
+  to: ct1
+  keys:
+  - from: ten_coc
+    to: ten_coc
+  cardinality: one_to_many
+  match: all
+  on_missing: ignore
+  on_duplicate: error
+  empty_key_is_missing: false
+  key_normalize:
+    trim: true
+    casefold: true
+    numeric_text: true
+    strip_leading_zeros: false
+    strip_accents: false
+  description: ''
+- id: r_ct2
+  from: ds
+  to: ct2
+  keys:
+  - from: ten_coc
+    to: ten_coc
+  cardinality: one_to_many
+  match: all
+  on_missing: ignore
+  on_duplicate: error
+  empty_key_is_missing: false
+  key_normalize:
+    trim: true
+    casefold: true
+    numeric_text: true
+    strip_leading_zeros: false
+    strip_accents: false
+  description: ''
+- id: r_ct3
+  from: ds
+  to: ct3
+  keys:
+  - from: ten_coc
+    to: ten_coc
+  cardinality: one_to_many
+  match: all
+  on_missing: ignore
+  on_duplicate: error
+  empty_key_is_missing: false
+  key_normalize:
+    trim: true
+    casefold: true
+    numeric_text: true
+    strip_leading_zeros: false
+    strip_accents: false
+  description: ''
+- id: r_ct4
+  from: ds
+  to: ct4
+  keys:
+  - from: chieu_dai_coc_l_m
+    to: chieu_dai_coc_l_m
+  cardinality: one_to_many
+  match: all
+  on_missing: ignore
+  on_duplicate: error
+  empty_key_is_missing: false
+  key_normalize:
+    trim: true
+    casefold: true
+    numeric_text: true
+    strip_leading_zeros: false
+    strip_accents: false
+  description: ''
+fields:
+- name: dong.stt
+  source: stt
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: dong.tru
+  source: tru
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: dong.coc
+  source: coc
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: dong.ten_coc
+  source: ten_coc
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: dong.nhanh_cau
+  source: nhanh_cau
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: dong.ma_cau_so_bb
+  source: ma_cau_so_bb
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: dong.chieu_dai_coc_l_m
+  source: chieu_dai_coc_l_m
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: dong.cd_day_be_m
+  source: cd_day_be_m
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: dong.cd_mui_coc_tk_m
+  source: cd_mui_coc_tk_m
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: dong.bt_coc_c30_tk_m3
+  source: bt_coc_c30_tk_m3
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: dong.thep_d_18_kg
+  source: thep_d_18_kg
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: dong.ngay_thi_cong
+  source: ngay_thi_cong
+  separator: ', '
+  type: auto
+  transforms:
+  - format_date
+  required: false
+  description: ''
+- name: dong.ngay_do_be_tong
+  source: ngay_do_be_tong
+  separator: ', '
+  type: auto
+  transforms:
+  - format_date
+  required: false
+  description: ''
+- name: dong.ngay_do_be_tong_nam
+  source: ngay_do_be_tong
+  separator: ', '
+  type: auto
+  transforms:
+  - format_date:
+      format: '%Y'
+  required: false
+  description: ''
+- name: dong.x_tim_coc_tk_m
+  source: x_tim_coc_tk_m
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: dong.y_tim_coc_tk_m
+  source: y_tim_coc_tk_m
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: dong.cd_dinh_vach_tt_m
+  source: cd_dinh_vach_tt_m
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: dong.bentonite_truoc_ha_long_ty_trong
+  source: bentonite_truoc_ha_long_ty_trong
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: dong.bentonite_truoc_ha_long_do_nhot_s
+  source: bentonite_truoc_ha_long_do_nhot_s
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: dong.bentonite_truoc_do_bt_ty_trong
+  source: bentonite_truoc_do_bt_ty_trong
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: dong.bentonite_truoc_do_bt_do_nhot_s
+  source: bentonite_truoc_do_bt_do_nhot_s
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: dong.bt_thuc_te_m3
+  source: bt_thuc_te_m3
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: dong.xe_1_bien_so
+  source: xe_1_bien_so
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: dong.xe_1_den
+  source: xe_1_den
+  separator: ', '
+  type: auto
+  transforms:
+  - format_time
+  required: false
+  description: ''
+- name: dong.xe_1_do
+  source: xe_1_do
+  separator: ', '
+  type: auto
+  transforms:
+  - format_time
+  required: false
+  description: ''
+- name: dong.xe_1_kl
+  source: xe_1_kl
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: dong.xe_2_bien_so
+  source: xe_2_bien_so
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: dong.xe_2_den
+  source: xe_2_den
+  separator: ', '
+  type: auto
+  transforms:
+  - format_time
+  required: false
+  description: ''
+- name: dong.xe_2_do
+  source: xe_2_do
+  separator: ', '
+  type: auto
+  transforms:
+  - format_time
+  required: false
+  description: ''
+- name: dong.xe_2_kl
+  source: xe_2_kl
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: dong.xe_3_bien_so
+  source: xe_3_bien_so
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: dong.xe_3_den
+  source: xe_3_den
+  separator: ', '
+  type: auto
+  transforms:
+  - format_time
+  required: false
+  description: ''
+- name: dong.xe_3_do
+  source: xe_3_do
+  separator: ', '
+  type: auto
+  transforms:
+  - format_time
+  required: false
+  description: ''
+- name: dong.xe_3_kl
+  source: xe_3_kl
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: chung.du_an
+  path: r_tt1.du_an
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: chung.goi_thau
+  path: r_tt1.goi_thau
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: chung.cong_trinh
+  path: r_tt1.cong_trinh
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: chung.dia_diem_xay_dung
+  path: r_tt1.dia_diem_xay_dung
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: chung.chu_dau_tu
+  path: r_tt1.chu_dau_tu
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: chung.tu_van_giam_sat
+  path: r_tt1.tu_van_giam_sat
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: chung.nha_thau_thi_cong
+  path: r_tt1.nha_thau_thi_cong
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: chung.ho_ten_tu_van_giam_sat
+  path: r_tt1.ho_ten_tu_van_giam_sat
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: chung.chuc_vu_tu_van_giam_sat
+  path: r_tt1.chuc_vu_tu_van_giam_sat
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: chung.ho_ten_can_bo_ky_thuat
+  path: r_tt1.ho_ten_can_bo_ky_thuat
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: chung.chuc_vu_can_bo_ky_thuat
+  path: r_tt1.chuc_vu_can_bo_ky_thuat
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: chung.nguoi_ky_phieu_yeu_cau
+  path: r_tt1.nguoi_ky_phieu_yeu_cau
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: chung.don_vi_thi_nghiem
+  path: r_tt1.don_vi_thi_nghiem
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: chung.ho_ten_thi_nghiem_vien
+  path: r_tt1.ho_ten_thi_nghiem_vien
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: tra.ten_coc.bb01_ngay
+  path: r_ten_coc.bb01_ngay
+  separator: ', '
+  type: auto
+  transforms:
+  - format_date
+  required: false
+  description: ''
+- name: tra.ten_coc.bb01_ngay_bang_chu
+  path: r_ten_coc.bb01_ngay
+  separator: ', '
+  type: auto
+  transforms:
+  - format_date:
+      format: ngày %d tháng %m năm %Y
+  required: false
+  description: ''
+- name: tra.ten_coc.bb01_ngay_hom_truoc_bang_chu
+  path: r_ten_coc.bb01_ngay
+  separator: ', '
+  type: auto
+  transforms:
+  - add_days:
+      days: -1
+  - format_date:
+      format: ngày %d tháng %m năm %Y
+  required: false
+  description: ''
+- name: tra.ten_coc.bb01_gio_bat_dau
+  path: r_ten_coc.bb01_gio_bat_dau
+  separator: ', '
+  type: auto
+  transforms:
+  - format_time
+  required: false
+  description: ''
+- name: tra.ten_coc.bb01_gio_bat_dau_gio_phut
+  path: r_ten_coc.bb01_gio_bat_dau
+  separator: ', '
+  type: auto
+  transforms:
+  - format_time:
+      format: '%H giờ %M phút'
+  required: false
+  description: ''
+- name: tra.ten_coc.bb01_gio_bat_dau_h
+  path: r_ten_coc.bb01_gio_bat_dau
+  separator: ', '
+  type: auto
+  transforms:
+  - format_time:
+      format: '%Hh %M'''
+  required: false
+  description: ''
+- name: tra.ten_coc.bb01_gio_ket_thuc
+  path: r_ten_coc.bb01_gio_ket_thuc
+  separator: ', '
+  type: auto
+  transforms:
+  - format_time
+  required: false
+  description: ''
+- name: tra.ten_coc.bb01_gio_ket_thuc_gio_phut
+  path: r_ten_coc.bb01_gio_ket_thuc
+  separator: ', '
+  type: auto
+  transforms:
+  - format_time:
+      format: '%H giờ %M phút'
+  required: false
+  description: ''
+- name: tra.ten_coc.bb01_so_phieu_yeu_cau
+  path: r_ten_coc.bb01_so_phieu_yeu_cau
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: tra.ten_coc.bb02_ngay
+  path: r_ten_coc.bb02_ngay
+  separator: ', '
+  type: auto
+  transforms:
+  - format_date
+  required: false
+  description: ''
+- name: tra.ten_coc.bb02_gio_bat_dau
+  path: r_ten_coc.bb02_gio_bat_dau
+  separator: ', '
+  type: auto
+  transforms:
+  - format_time
+  required: false
+  description: ''
+- name: tra.ten_coc.bb02_gio_ket_thuc
+  path: r_ten_coc.bb02_gio_ket_thuc
+  separator: ', '
+  type: auto
+  transforms:
+  - format_time
+  required: false
+  description: ''
+- name: tra.ten_coc.bb02_so_phieu_yeu_cau
+  path: r_ten_coc.bb02_so_phieu_yeu_cau
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: tra.ten_coc.bb05_ngay
+  path: r_ten_coc.bb05_ngay
+  separator: ', '
+  type: auto
+  transforms:
+  - format_date
+  required: false
+  description: ''
+- name: tra.ten_coc.bb05_gio_bat_dau
+  path: r_ten_coc.bb05_gio_bat_dau
+  separator: ', '
+  type: auto
+  transforms:
+  - format_time
+  required: false
+  description: ''
+- name: tra.ten_coc.bb05_gio_ket_thuc
+  path: r_ten_coc.bb05_gio_ket_thuc
+  separator: ', '
+  type: auto
+  transforms:
+  - format_time
+  required: false
+  description: ''
+- name: tra.ten_coc.bb05_so_phieu_yeu_cau
+  path: r_ten_coc.bb05_so_phieu_yeu_cau
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: tra.ten_coc.bb10_ngay
+  path: r_ten_coc.bb10_ngay
+  separator: ', '
+  type: auto
+  transforms:
+  - format_date
+  required: false
+  description: ''
+- name: tra.ten_coc.bb10_ngay_bang_chu
+  path: r_ten_coc.bb10_ngay
+  separator: ', '
+  type: auto
+  transforms:
+  - format_date:
+      format: ngày %d tháng %m năm %Y
+  required: false
+  description: ''
+- name: tra.ten_coc.bb10_ngay_hom_truoc_bang_chu
+  path: r_ten_coc.bb10_ngay
+  separator: ', '
+  type: auto
+  transforms:
+  - add_days:
+      days: -1
+  - format_date:
+      format: ngày %d tháng %m năm %Y
+  required: false
+  description: ''
+- name: tra.ten_coc.bb10_gio_bat_dau
+  path: r_ten_coc.bb10_gio_bat_dau
+  separator: ', '
+  type: auto
+  transforms:
+  - format_time
+  required: false
+  description: ''
+- name: tra.ten_coc.bb10_gio_bat_dau_gio_phut
+  path: r_ten_coc.bb10_gio_bat_dau
+  separator: ', '
+  type: auto
+  transforms:
+  - format_time:
+      format: '%H giờ %M phút'
+  required: false
+  description: ''
+- name: tra.ten_coc.bb10_gio_bat_dau_h
+  path: r_ten_coc.bb10_gio_bat_dau
+  separator: ', '
+  type: auto
+  transforms:
+  - format_time:
+      format: '%Hh %M'''
+  required: false
+  description: ''
+- name: tra.ten_coc.bb10_gio_ket_thuc
+  path: r_ten_coc.bb10_gio_ket_thuc
+  separator: ', '
+  type: auto
+  transforms:
+  - format_time
+  required: false
+  description: ''
+- name: tra.ten_coc.bb10_gio_ket_thuc_gio_phut
+  path: r_ten_coc.bb10_gio_ket_thuc
+  separator: ', '
+  type: auto
+  transforms:
+  - format_time:
+      format: '%H giờ %M phút'
+  required: false
+  description: ''
+- name: tra.ten_coc.bb10_so_phieu_yeu_cau
+  path: r_ten_coc.bb10_so_phieu_yeu_cau
+  separator: ', '
+  type: auto
+  required: false
+  description: ''
+- name: chung.chu_dau_tu_in_hoa
+  path: r_tt1.chu_dau_tu
+  separator: ', '
+  type: auto
+  transforms:
+  - upper
+  required: false
+  description: ''
+- name: chung.du_an_in_hoa
+  path: r_tt1.du_an
+  separator: ', '
+  type: auto
+  transforms:
+  - upper
+  required: false
+  description: ''
+- name: chung.goi_thau_in_hoa
+  path: r_tt1.goi_thau
+  separator: ', '
+  type: auto
+  transforms:
+  - upper
+  required: false
+  description: ''
+- name: chung.cong_trinh_in_hoa
+  path: r_tt1.cong_trinh
+  separator: ', '
+  type: auto
+  transforms:
+  - upper
+  required: false
+  description: ''
+- name: dong.coc_in_hoa
+  source: coc
+  separator: ', '
+  type: auto
+  transforms:
+  - upper
+  required: false
+  description: ''
+- name: dong.tru_in_hoa
+  source: tru
+  separator: ', '
+  type: auto
+  transforms:
+  - upper
+  required: false
+  description: ''
+- name: chung.tu_van_giam_sat_in_hoa
+  path: r_tt1.tu_van_giam_sat
+  separator: ', '
+  type: auto
+  transforms:
+  - upper
+  required: false
+  description: ''
+- name: chung.nha_thau_thi_cong_in_hoa
+  path: r_tt1.nha_thau_thi_cong
+  separator: ', '
+  type: auto
+  transforms:
+  - upper
+  required: false
+  description: ''
+- name: chung.dia_diem_xay_dung_in_hoa
+  path: r_tt1.dia_diem_xay_dung
+  separator: ', '
+  type: auto
+  transforms:
+  - upper
+  required: false
+  description: ''
+- name: dong.ten_coc_in_hoa
+  source: ten_coc
+  separator: ', '
+  type: auto
+  transforms:
+  - upper
+  required: false
+  description: ''
+collections:
+- name: bang.nhat_ky_khoan
+  relationship: r_ct1
+  fields:
+  - name: ngay
+    source: ngay
+    separator: ', '
+    type: auto
+    transforms:
+    - format_date
+    required: false
+    description: ''
+  - name: tu_gio
+    source: tu_gio
+    separator: ', '
+    type: auto
+    transforms:
+    - format_time
+    required: false
+    description: ''
+  - name: tu_gio_h
+    source: tu_gio
+    separator: ', '
+    type: auto
+    transforms:
+    - format_time:
+        format: '%Hh %M'''
+    required: false
+    description: ''
+  - name: den_gio
+    source: den_gio
+    separator: ', '
+    type: auto
+    transforms:
+    - format_time
+    required: false
+    description: ''
+  - name: den_gio_h
+    source: den_gio
+    separator: ', '
+    type: auto
+    transforms:
+    - format_time:
+        format: '%Hh %M'''
+    required: false
+    description: ''
+  - name: cao_do_tu_m
+    source: cao_do_tu_m
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
+  - name: cao_do_den_m
+    source: cao_do_den_m
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
+  - name: lop_tk
+    source: lop_tk
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
+  - name: lop_tt
+    source: lop_tt
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
+  - name: mo_ta
+    source: mo_ta
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
+  description: ''
+- name: bang.do_be_tong
+  relationship: r_ct2
+  fields:
+  - name: xe_so
+    source: xe_so
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
+  - name: bien_so_xe
+    source: bien_so_xe
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
+  - name: gio_den
+    source: gio_den
+    separator: ', '
+    type: auto
+    transforms:
+    - format_time
+    required: false
+    description: ''
+  - name: gio_den_h
+    source: gio_den
+    separator: ', '
+    type: auto
+    transforms:
+    - format_time:
+        format: '%Hh %M'''
+    required: false
+    description: ''
+  - name: cho_phut
+    source: cho_phut
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
+  - name: gio_do
+    source: gio_do
+    separator: ', '
+    type: auto
+    transforms:
+    - format_time
+    required: false
+    description: ''
+  - name: gio_do_h
+    source: gio_do
+    separator: ', '
+    type: auto
+    transforms:
+    - format_time:
+        format: '%Hh %M'''
+    required: false
+    description: ''
+  - name: do_sut_cm
+    source: do_sut_cm
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
+  - name: nhiet_do_c
+    source: nhiet_do_c
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
+  - name: the_tich_m3
+    source: the_tich_m3
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
+  - name: cd_ong_do_m
+    source: cd_ong_do_m
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
+  - name: cd_be_tong_m
+    source: cd_be_tong_m
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
+  - name: so_mau
+    source: so_mau
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
+  description: ''
+- name: bang.lay_mau
+  relationship: r_ct3
+  fields:
+  - name: ky_hieu_mau
+    source: ky_hieu_mau
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
+  - name: vi_tri_lay_mau
+    source: vi_tri_lay_mau
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
+  - name: don_vi
+    source: don_vi
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
+  - name: so_luong
+    source: so_luong
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
+  - name: yeu_cau_thi_nghiem
+    source: yeu_cau_thi_nghiem
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
+  description: ''
+- name: bang.bang_thep
+  relationship: r_ct4
+  fields:
+  - name: stt
+    source: stt
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
+  - name: ky_hieu
+    source: ky_hieu
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
+  - name: duong_kinh
+    source: duong_kinh
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
+  - name: chieu_dai_mm
+    source: chieu_dai_mm
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
+  - name: so_luong
+    source: so_luong
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
+  - name: khoi_luong_kg
+    source: khoi_luong_kg
+    separator: ', '
+    type: auto
+    required: false
+    description: ''
+  description: ''
+aggregations:
+- name: dem.do_be_tong
+  relationship: r_ct2
+  op: count
+  separator: ', '
+  distinct: false
+  description: ''
+- name: tong.do_be_tong.so_mau
+  relationship: r_ct2
+  op: sum
+  of: so_mau
+  separator: ', '
+  distinct: false
+  description: ''
+- name: tong.do_be_tong.the_tich_m3
+  relationship: r_ct2
+  op: sum
+  of: the_tich_m3
+  separator: ', '
+  distinct: false
+  description: ''
+- name: tong.bang_thep.khoi_luong_kg
+  relationship: r_ct4
+  op: sum
+  of: khoi_luong_kg
+  separator: ', '
+  distinct: false
+  description: ''
+templates:
+- id: c_00_bia
+  file: templates/00 - Bia.docx
+  enabled: true
+  description: ''
+  marker:
+    style: custom
+    open: '<<'
+    close: '>>'
+    content_controls: true
+    form_fields: true
+    blanks: true
+    blank_min: 5
+  bindings:
+    CHỦ ĐẦU TƯ: chung.chu_dau_tu_in_hoa
+    DỰ ÁN: chung.du_an_in_hoa
+    GÓI THẦU: chung.goi_thau_in_hoa
+    CÔNG TRÌNH: chung.cong_trinh_in_hoa
+    CỌC: dong.coc_in_hoa
+    TRỤ: dong.tru_in_hoa
+    TƯ VẤN GIÁM SÁT: chung.tu_van_giam_sat_in_hoa
+    NHÀ THẦU THI CÔNG: chung.nha_thau_thi_cong_in_hoa
+    ĐỊA ĐIỂM XÂY DỰNG: chung.dia_diem_xay_dung_in_hoa
+    Ngày đổ bê tông năm: dong.ngay_do_be_tong_nam
+  missing_placeholder: empty
+  section:
+    mode: preserve
+    break_before: page
+    start: nextPage
+    restart_page_numbering: false
+    inherit_missing_headers: false
+- id: c_01_danh_muc_bien_ban
+  file: templates/01 - Danh muc bien ban.docx
+  enabled: true
+  description: ''
+  marker:
+    style: custom
+    open: '<<'
+    close: '>>'
+    content_controls: true
+    form_fields: true
+    blanks: true
+    blank_min: 5
+  bindings:
+    DỰ ÁN: chung.du_an_in_hoa
+    TÊN CỌC: dong.ten_coc_in_hoa
+    Mã cầu (số BB): dong.ma_cau_so_bb
+    Tên cọc: dong.ten_coc
+    BB01 Ngày: tra.ten_coc.bb01_ngay
+    BB10 Ngày: tra.ten_coc.bb10_ngay
+  missing_placeholder: empty
+  section:
+    mode: preserve
+    break_before: page
+    start: nextPage
+    restart_page_numbering: false
+    inherit_missing_headers: false
+- id: c_02_pyc_01
+  file: templates/02 - PYC 01.docx
+  enabled: true
+  description: ''
+  marker:
+    style: custom
+    open: '<<'
+    close: '>>'
+    content_controls: true
+    form_fields: true
+    blanks: true
+    blank_min: 5
+  bindings:
+    Địa điểm xây dựng: chung.dia_diem_xay_dung
+    BB01 Ngày hôm trước bằng chữ: tra.ten_coc.bb01_ngay_hom_truoc_bang_chu
+    BB01 Số phiếu yêu cầu: tra.ten_coc.bb01_so_phieu_yeu_cau
+    Chủ đầu tư: chung.chu_dau_tu
+    Tư vấn giám sát: chung.tu_van_giam_sat
+    BB01 Giờ bắt đầu h: tra.ten_coc.bb01_gio_bat_dau_h
+    BB01 Ngày: tra.ten_coc.bb01_ngay
+    Tên cọc: dong.ten_coc
+    CỌC: dong.coc_in_hoa
+    TRỤ: dong.tru_in_hoa
+    Họ tên tư vấn giám sát: chung.ho_ten_tu_van_giam_sat
+    Người ký phiếu yêu cầu: chung.nguoi_ky_phieu_yeu_cau
+  missing_placeholder: empty
+  section:
+    mode: preserve
+    break_before: page
+    start: nextPage
+    restart_page_numbering: false
+    inherit_missing_headers: false
+- id: c_03_bb_01
+  file: templates/03 - BB 01.docx
+  enabled: true
+  description: ''
+  marker:
+    style: custom
+    open: '<<'
+    close: '>>'
+    content_controls: true
+    form_fields: true
+    blanks: true
+    blank_min: 5
+  bindings:
+    CHỦ ĐẦU TƯ: chung.chu_dau_tu_in_hoa
+    Địa điểm xây dựng: chung.dia_diem_xay_dung
+    BB01 Ngày bằng chữ: tra.ten_coc.bb01_ngay_bang_chu
+    Mã cầu (số BB): dong.ma_cau_so_bb
+    Tên cọc: dong.ten_coc
+    TÊN CỌC: dong.ten_coc_in_hoa
+    Dự án: chung.du_an
+    Gói thầu: chung.goi_thau
+    Công trình: chung.cong_trinh
+    BB01 Giờ bắt đầu giờ phút: tra.ten_coc.bb01_gio_bat_dau_gio_phut
+    BB01 Giờ kết thúc giờ phút: tra.ten_coc.bb01_gio_ket_thuc_gio_phut
+    Tư vấn giám sát: chung.tu_van_giam_sat
+    Họ tên tư vấn giám sát: chung.ho_ten_tu_van_giam_sat
+    Chức vụ tư vấn giám sát: chung.chuc_vu_tu_van_giam_sat
+    Nhà thầu thi công: chung.nha_thau_thi_cong
+    Họ tên cán bộ kỹ thuật: chung.ho_ten_can_bo_ky_thuat
+    Chức vụ cán bộ kỹ thuật: chung.chuc_vu_can_bo_ky_thuat
+  missing_placeholder: empty
+  section:
+    mode: preserve
+    break_before: page
+    start: nextPage
+    restart_page_numbering: false
+    inherit_missing_headers: false
+- id: c_10_pl_04
+  file: templates/10 - PL 04.docx
+  enabled: true
+  description: ''
+  marker:
+    style: custom
+    open: '<<'
+    close: '>>'
+    content_controls: true
+    form_fields: true
+    blanks: true
+    blank_min: 5
+  bindings:
+    Dự án: chung.du_an
+    Gói thầu: chung.goi_thau
+    Mã cầu (số BB): dong.ma_cau_so_bb
+    Tên cọc: dong.ten_coc
+    Chiều dài cọc L (m): dong.chieu_dai_coc_l_m
+    Bảng thép STT: bang.bang_thep[].stt
+    Ký hiệu: bang.bang_thep[].ky_hieu
+    Đường kính: bang.bang_thep[].duong_kinh
+    Chiều dài (mm): bang.bang_thep[].chieu_dai_mm
+    Bảng thép Số lượng: bang.bang_thep[].so_luong
+    Khối lượng (kg): bang.bang_thep[].khoi_luong_kg
+    Tổng Khối lượng (kg): tong.bang_thep.khoi_luong_kg
+    Họ tên tư vấn giám sát: chung.ho_ten_tu_van_giam_sat
+    Họ tên cán bộ kỹ thuật: chung.ho_ten_can_bo_ky_thuat
+  missing_placeholder: empty
+  section:
+    mode: preserve
+    break_before: page
+    start: nextPage
+    restart_page_numbering: false
+    inherit_missing_headers: false
+- id: c_11_pl_05
+  file: templates/11 - PL 05.docx
+  enabled: true
+  description: ''
+  marker:
+    style: custom
+    open: '<<'
+    close: '>>'
+    content_controls: true
+    form_fields: true
+    blanks: true
+    blank_min: 5
+  bindings:
+    Dự án: chung.du_an
+    Gói thầu: chung.goi_thau
+    Mã cầu (số BB): dong.ma_cau_so_bb
+    Tên cọc: dong.ten_coc
+    CĐ đỉnh vách TT (m): dong.cd_dinh_vach_tt_m
+    CĐ mũi cọc TK (m): dong.cd_mui_coc_tk_m
+    Nhật ký khoan STT: bang.nhat_ky_khoan[]#
+    Nhật ký khoan Ngày: bang.nhat_ky_khoan[].ngay
+    Từ giờ h: bang.nhat_ky_khoan[].tu_gio_h
+    Đến giờ h: bang.nhat_ky_khoan[].den_gio_h
+    Cao độ từ (m): bang.nhat_ky_khoan[].cao_do_tu_m
+    Cao độ đến (m): bang.nhat_ky_khoan[].cao_do_den_m
+    Lớp TK: bang.nhat_ky_khoan[].lop_tk
+    Lớp TT: bang.nhat_ky_khoan[].lop_tt
+    Mô tả: bang.nhat_ky_khoan[].mo_ta
+    Họ tên tư vấn giám sát: chung.ho_ten_tu_van_giam_sat
+    Họ tên cán bộ kỹ thuật: chung.ho_ten_can_bo_ky_thuat
+  missing_placeholder: empty
+  section:
+    mode: preserve
+    break_before: page
+    start: nextPage
+    restart_page_numbering: false
+    inherit_missing_headers: false
+- id: c_20_pyc_10
+  file: templates/20 - PYC 10.docx
+  enabled: true
+  description: ''
+  marker:
+    style: custom
+    open: '<<'
+    close: '>>'
+    content_controls: true
+    form_fields: true
+    blanks: true
+    blank_min: 5
+  bindings:
+    Địa điểm xây dựng: chung.dia_diem_xay_dung
+    BB10 Ngày hôm trước bằng chữ: tra.ten_coc.bb10_ngay_hom_truoc_bang_chu
+    BB10 Số phiếu yêu cầu: tra.ten_coc.bb10_so_phieu_yeu_cau
+    Chủ đầu tư: chung.chu_dau_tu
+    Tư vấn giám sát: chung.tu_van_giam_sat
+    BB10 Giờ bắt đầu h: tra.ten_coc.bb10_gio_bat_dau_h
+    BB10 Ngày: tra.ten_coc.bb10_ngay
+    Tên cọc: dong.ten_coc
+    CỌC: dong.coc_in_hoa
+    TRỤ: dong.tru_in_hoa
+    Họ tên tư vấn giám sát: chung.ho_ten_tu_van_giam_sat
+    Người ký phiếu yêu cầu: chung.nguoi_ky_phieu_yeu_cau
+  missing_placeholder: empty
+  section:
+    mode: preserve
+    break_before: page
+    start: nextPage
+    restart_page_numbering: false
+    inherit_missing_headers: false
+- id: c_21_bb_10
+  file: templates/21 - BB 10.docx
+  enabled: true
+  description: ''
+  marker:
+    style: custom
+    open: '<<'
+    close: '>>'
+    content_controls: true
+    form_fields: true
+    blanks: true
+    blank_min: 5
+  bindings:
+    CHỦ ĐẦU TƯ: chung.chu_dau_tu_in_hoa
+    Địa điểm xây dựng: chung.dia_diem_xay_dung
+    BB10 Ngày bằng chữ: tra.ten_coc.bb10_ngay_bang_chu
+    Mã cầu (số BB): dong.ma_cau_so_bb
+    Tên cọc: dong.ten_coc
+    TÊN CỌC: dong.ten_coc_in_hoa
+    Dự án: chung.du_an
+    Gói thầu: chung.goi_thau
+    Công trình: chung.cong_trinh
+    BB10 Giờ bắt đầu giờ phút: tra.ten_coc.bb10_gio_bat_dau_gio_phut
+    BB10 Giờ kết thúc giờ phút: tra.ten_coc.bb10_gio_ket_thuc_gio_phut
+    Tư vấn giám sát: chung.tu_van_giam_sat
+    Họ tên tư vấn giám sát: chung.ho_ten_tu_van_giam_sat
+    Chức vụ tư vấn giám sát: chung.chuc_vu_tu_van_giam_sat
+    Nhà thầu thi công: chung.nha_thau_thi_cong
+    Họ tên cán bộ kỹ thuật: chung.ho_ten_can_bo_ky_thuat
+    Chức vụ cán bộ kỹ thuật: chung.chuc_vu_can_bo_ky_thuat
+  missing_placeholder: empty
+  section:
+    mode: preserve
+    break_before: page
+    start: nextPage
+    restart_page_numbering: false
+    inherit_missing_headers: false
+- id: c_22_pl_10
+  file: templates/22 - PL 10.docx
+  enabled: true
+  description: ''
+  marker:
+    style: custom
+    open: '<<'
+    close: '>>'
+    content_controls: true
+    form_fields: true
+    blanks: true
+    blank_min: 5
+  bindings:
+    Dự án: chung.du_an
+    Gói thầu: chung.goi_thau
+    Mã cầu (số BB): dong.ma_cau_so_bb
+    Tên cọc: dong.ten_coc
+    BT cọc C30 TK (m3): dong.bt_coc_c30_tk_m3
+    BT thực tế (m3): dong.bt_thuc_te_m3
+    Số dòng Đổ bê tông: dem.do_be_tong
+    Xe số: bang.do_be_tong[].xe_so
+    Biển số xe: bang.do_be_tong[].bien_so_xe
+    Giờ đến h: bang.do_be_tong[].gio_den_h
+    Chờ (phút): bang.do_be_tong[].cho_phut
+    Giờ đổ h: bang.do_be_tong[].gio_do_h
+    Độ sụt (cm): bang.do_be_tong[].do_sut_cm
+    Nhiệt độ (°C): bang.do_be_tong[].nhiet_do_c
+    Thể tích (m3): bang.do_be_tong[].the_tich_m3
+    CĐ ống đổ (m): bang.do_be_tong[].cd_ong_do_m
+    CĐ bê tông (m): bang.do_be_tong[].cd_be_tong_m
+    Số mẫu: bang.do_be_tong[].so_mau
+    Tổng Thể tích (m3): tong.do_be_tong.the_tich_m3
+    Tổng Số mẫu: tong.do_be_tong.so_mau
+    Họ tên tư vấn giám sát: chung.ho_ten_tu_van_giam_sat
+    Họ tên cán bộ kỹ thuật: chung.ho_ten_can_bo_ky_thuat
+  missing_placeholder: empty
+  section:
+    mode: preserve
+    break_before: page
+    start: nextPage
+    restart_page_numbering: false
+    inherit_missing_headers: false
+- id: c_23_bb_lay_mau
+  file: templates/23 - BB lay mau.docx
+  enabled: true
+  description: ''
+  marker:
+    style: custom
+    open: '<<'
+    close: '>>'
+    content_controls: true
+    form_fields: true
+    blanks: true
+    blank_min: 5
+  bindings:
+    BB10 Số phiếu yêu cầu: tra.ten_coc.bb10_so_phieu_yeu_cau
+    Dự án: chung.du_an
+    Tên cọc: dong.ten_coc
+    BB10 Ngày bằng chữ: tra.ten_coc.bb10_ngay_bang_chu
+    Đơn vị thí nghiệm: chung.don_vi_thi_nghiem
+    Họ tên thí nghiệm viên: chung.ho_ten_thi_nghiem_vien
+    Lấy mẫu STT: bang.lay_mau[]#
+    Ký hiệu mẫu: bang.lay_mau[].ky_hieu_mau
+    Vị trí lấy mẫu: bang.lay_mau[].vi_tri_lay_mau
+    Đơn vị: bang.lay_mau[].don_vi
+    Lấy mẫu Số lượng: bang.lay_mau[].so_luong
+    Yêu cầu thí nghiệm: bang.lay_mau[].yeu_cau_thi_nghiem
+    Họ tên cán bộ kỹ thuật: chung.ho_ten_can_bo_ky_thuat
+    Họ tên tư vấn giám sát: chung.ho_ten_tu_van_giam_sat
+  missing_placeholder: empty
+  section:
+    mode: preserve
+    break_before: page
+    start: nextPage
+    restart_page_numbering: false
+    inherit_missing_headers: false
+merge:
+  enabled: true
+  order:
+  - c_00_bia
+  - c_01_danh_muc_bien_ban
+  - c_02_pyc_01
+  - c_03_bb_01
+  - c_10_pl_04
+  - c_11_pl_05
+  - c_20_pyc_10
+  - c_21_bb_10
+  - c_22_pl_10
+  - c_23_bb_lay_mau
+  preserve_styles: false
+  update_fields_on_open: true
+generation:
+  unit: record
+  output: both
+  error_policy: collect
+  max_errors: 1000
+  workers: auto
+  verify_output: true
+output:
+  pdf: none
+  merged_filename: '{unit.index:02d} - {dong.ten_coc}.docx'
+  individual_filename: '{unit.index:02d} - {dong.ten_coc}/{template.name}.docx'
+  on_conflict: suffix
+  max_path_length: 240
+  write_audit: true

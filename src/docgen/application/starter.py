@@ -1,4 +1,5 @@
-"""Ready-made examples users can try, open and copy (construction acceptance records first)."""
+"""Ready-made examples users can try, open and copy (construction acceptance records first,
+then the bored-pile quality records: one set of documents per pile)."""
 
 from __future__ import annotations
 
@@ -7,6 +8,7 @@ from pathlib import Path
 
 from docgen.domain.profile.io import load_profile
 from docgen.infrastructure.storage.profile_repo import ProfileRepository
+from docgen.testing import coc_khoan_nhoi as piles
 from docgen.testing.construction import (
     KIT_ID,
     MATERIALS_KIT_ID,
@@ -47,3 +49,27 @@ def install_construction_kit(repo: ProfileRepository, folder: Path) -> tuple[str
             shutil.copy2(source, target / source.name)
         repo.save(profile)
     return KIT_ID, excel
+
+
+def install_pile_kit(repo: ProfileRepository, folder: Path) -> tuple[str, Path]:
+    """The bored-pile example ('Hồ sơ KCS cọc khoan nhồi'): Excel with one row per pile and its
+    detail sheets, the Word forms of one pile's documents, and the profile made by the quick
+    start. As for the first example, the user's edits to its files are kept. Returns (profile
+    id, Excel file)."""
+    excel = folder / piles.WORKBOOK_NAME
+    profile_file = folder / piles.PROFILE_FILE
+    templates = folder / piles.TEMPLATE_DIR
+    if not (excel.exists() and profile_file.exists() and any(templates.glob("*.docx"))):
+        keep = excel.read_bytes() if excel.exists() else None
+        piles.write_kit(folder)
+        if keep is not None:
+            excel.write_bytes(keep)
+    if not repo.exists(piles.KIT_ID):
+        profile = load_profile(profile_file)
+        target = repo.directory(piles.KIT_ID) / piles.TEMPLATE_DIR
+        target.mkdir(parents=True, exist_ok=True)
+        for template in profile.templates:
+            source = folder / template.file
+            shutil.copy2(source, target / source.name)
+        repo.save(profile)
+    return piles.KIT_ID, excel

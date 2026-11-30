@@ -19,13 +19,15 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from docgen.application.starter import install_construction_kit
+from docgen.application.starter import install_construction_kit, install_pile_kit
 from docgen.i18n.catalog import tr
+from docgen.testing import coc_khoan_nhoi as piles
 from docgen.ui.pages.quickstart import documents_folder
 from docgen.ui.state import AppState
 from docgen.ui.widgets.common import button, error, page_title
 
 SAMPLE_FOLDER = "Mẫu - Hồ sơ nghiệm thu"
+PILE_SAMPLE_FOLDER = "Mẫu - Hồ sơ cọc khoan nhồi"
 
 
 def card(title: str, text: str) -> QPushButton:
@@ -150,6 +152,7 @@ class DashboardPage(QWidget):
         folder = documents_folder() / SAMPLE_FOLDER
         try:
             profile_id, excel = install_construction_kit(self.state.repo, folder)
+            install_pile_kit(self.state.repo, documents_folder() / PILE_SAMPLE_FOLDER)
         except (OSError, ValueError) as exc:
             error(self, tr("The example could not be created."), str(exc))
             return
@@ -159,6 +162,13 @@ class DashboardPage(QWidget):
                 "The example is in {folder}: open data/HoSoNghiemThu.xlsx to see how the data is entered, "
                 "and the templates folder for the Word forms with <<…>> marks.",
                 folder=folder,
+            )
+            + "\n"
+            + tr(
+                "A second example, '{name}' (one set of documents per pile, with drilling log, concrete "
+                "trucks and samples), is in {folder}; open it from the saved document sets.",
+                name=piles.KIT_NAME,
+                folder=documents_folder() / PILE_SAMPLE_FOLDER,
             )
         )
         self.sample_open.show()

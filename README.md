@@ -24,6 +24,13 @@ Excel (.xlsx/.xlsm/.xls/.csv) ──► profile: sheets · relationships · fiel
 * **Quick start** (`application/quickstart.py`): choose the Excel file and the Word forms; the app
   recognises the list / general-information / lookup sheets, finds what to fill in the Word files
   and matches it by name (shown in green/yellow with examples), then builds a normal profile.
+* Bored-pile quality records ('Hồ sơ KCS cọc khoan nhồi'), checked against a real contractor
+  workbook: many small Word forms combined in page order into one file per pile (plus each form in a
+  folder per pile); Word table rows repeated once per line of each pile's detail sheets (drilling
+  log, concrete trucks, samples) with line numbers and totals; PDF copies through Microsoft Word or
+  LibreOffice; workbooks made for printing one pile at a time are understood (list and print pages
+  told apart, two-level headers, per-pile formulas left out), numbers are written as Excel shows
+  them, random formulas (RANDBETWEEN) and numbers formatted as dates are reported.
 * Simple mode by default (setup pages behind "advanced mode"), plain Vietnamese wording, Vietnamese
   text for every error and warning.
 * Vietnamese user guide for beginners: [docs/HUONG_DAN_SU_DUNG.md](docs/HUONG_DAN_SU_DUNG.md) (part A).
@@ -50,7 +57,7 @@ Excel (.xlsx/.xlsm/.xls/.csv) ──► profile: sheets · relationships · fiel
 
 ```bash
 uv sync --extra gui
-uv run docgen samples samples                      # (re)create samples A, B, C and the construction kit
+uv run docgen samples samples                      # (re)create samples A, B, C and the construction kits
 uv run docgen-gui                                  # desktop app
 uv run docgen generate --profile samples/customer_a/profile.yaml \
   --excel samples/customer_a/data/HR.xlsx --out output/customer_a
@@ -87,7 +94,8 @@ src/docgen/ui              PySide6 desktop application
 src/docgen/cli             command-line interface
 src/docgen/testing         synthetic fixture builders and sample customers
 samples/                   customer_a (Jinja), customer_b (<<markers>>, MERGEFIELD), customer_c (existing form),
-                           xay_dung_nghiem_thu (construction acceptance records)
+                           xay_dung_nghiem_thu (construction acceptance records),
+                           coc_khoan_nhoi (bored-pile quality records, one set of documents per pile)
 tests/                     unit, integration, PoC, regression, UI, architecture tests
 benchmarks/                reproducible performance measurements
 packaging/                 PyInstaller spec, entry points, smoke test

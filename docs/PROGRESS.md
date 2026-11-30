@@ -59,6 +59,15 @@ Last update: 2026-11-05 (version 0.1.0, branch `main`).
 - [x] Saved sets reopen with their last Excel file and output folder; user guide inside the app;
       application icon; THIRD_PARTY_NOTICES.txt generated in the Windows build
 - [x] Vietnamese user guide rewritten for beginners (part A) with the advanced setup in part B
+- [x] Checked against a real contractor workbook ('Hồ sơ KCS cọc khoan nhồi', kept out of the
+      repository): list/general information/print pages recognised, two-level headers, values right
+      for the selected row only left out, numbers as Excel shows them, warnings for random formulas
+      and numbers formatted as dates
+- [x] One file per pile from many small Word forms in page order (+ each form in a folder per pile)
+- [x] Detail sheets: Word table rows repeated once per line of each pile, line numbers, totals
+- [x] PDF copies with Microsoft Word (Windows) or LibreOffice
+- [x] Third kit: 'Hồ sơ KCS cọc khoan nhồi (mẫu)' (synthetic look-alike), smoke-tested; 40 piles ×
+      36 forms in 40 s
 
 ## Remaining / next steps
 
@@ -68,6 +77,10 @@ Last update: 2026-11-05 (version 0.1.0, branch `main`).
 - [ ] Manual acceptance in Microsoft Word with the checklist in TEST_STRATEGY.md (automated Open XML
       SDK validation passes; opening in Word itself still needs a Windows machine with Office).
 - [ ] Real (anonymised) customer workbooks/templates → per-customer regression tests.
+- [ ] PDF export with Microsoft Word on a real Windows PC (the COM path is only simulated in CI).
+- [ ] The customer's real Word forms for the bored-pile records (only the PDF print was available).
+- [ ] Later, if asked: refresh the data of a chart placed in a Word form (PL10), merge identical
+      cells of a repeated column vertically, read 'name | role' signer blocks in mixed sheets.
 - [ ] Benchmarks on the reference Windows machine; confirm targets.
 - [ ] Code signing (company certificate), THIRD_PARTY_NOTICES.txt, legal review of LGPL obligations.
 - [ ] More construction templates from real customers (nghiệm thu giai đoạn, hoàn thành hạng mục,

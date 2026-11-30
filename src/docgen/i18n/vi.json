@@ -632,5 +632,12 @@
  "issue:template.list_outside_table": "Chỗ điền '{placeholder}' (mẫu {template}) lấy giá trị từ một bảng chi tiết nhưng không nằm trong dòng của bảng Word, nên không thể lặp lại cho từng dòng",
  "hint:template.list_outside_table": "Đặt chỗ điền này vào một dòng của bảng Word, hoặc chọn một giá trị đơn (ví dụ Tổng, Số dòng).",
  "issue:template.list_rows_mixed": "Một dòng bảng trong mẫu {template} dùng giá trị của nhiều bảng chi tiết cùng lúc ({placeholder})",
- "hint:template.list_rows_mixed": "Mỗi dòng bảng Word chỉ lặp theo một bảng chi tiết; tách thành các bảng riêng."
+ "hint:template.list_rows_mixed": "Mỗi dòng bảng Word chỉ lặp theo một bảng chi tiết; tách thành các bảng riêng.",
+ "issue:pdf.no_converter": "Muốn xuất PDF cần có Microsoft Word (trên Windows) hoặc LibreOffice, nhưng máy chưa có; các file Word vẫn đã được tạo",
+ "hint:pdf.no_converter": "Cài Microsoft Word hoặc LibreOffice, hoặc mở file trong Word rồi chọn Lưu thành PDF.",
+ "issue:pdf.failed": "Không tạo được PDF cho {name}: {detail}",
+ "hint:pdf.failed": "Đóng file nếu đang mở, kiểm tra Word/LibreOffice chạy được, rồi chạy lại (file Word vẫn đã được tạo).",
+ "Also save PDF copies (needs Microsoft Word or LibreOffice)": "Xuất thêm PDF (cần Microsoft Word hoặc LibreOffice trên máy)",
+ "{count} PDF file(s) saved.": "Đã lưu {count} file PDF.",
+ "A second example, '{name}' (one set of documents per pile, with drilling log, concrete trucks and samples), is in {folder}; open it from the saved document sets.": "Bộ mẫu thứ hai '{name}' (mỗi cọc một bộ hồ sơ, có nhật ký khoan, xe bê tông, lấy mẫu) nằm ở {folder}; mở nó trong mục Bộ hồ sơ đã lưu."
 }

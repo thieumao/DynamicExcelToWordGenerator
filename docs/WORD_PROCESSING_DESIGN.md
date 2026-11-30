@@ -231,6 +231,33 @@ for custom markers) in addition to `{{ }}`/`{% %}`. Covered by
 4. **Optional Word automation (COM)** – would give pixel-perfect merging but needs Word and Windows;
    intentionally *not* part of the core. If ever added it must stay an isolated optional plug-in.
 
+### One file per row from many small forms
+
+Contractors keep each page as its own Word file (cover, list of records, request, record and
+appendix per task). The quick start orders them by name (natural order, '10' after '9'), merges them
+per row in that order with `section_mode="preserve"` (each form keeps its margins, orientation,
+headers and footers) and, if wanted, also writes each form in a folder per row
+(`{template.name}` / `{template.position}` in file name patterns).
+
+### Rows repeated without tags (`infrastructure/word/repeat.py`)
+
+A table row whose placeholders are bound to a list item (`bang.nhat_ky_khoan[].tu_gio`, or `[]#` for
+the line number) is wrapped, at preparation time, between two generated rows
+`{%tr for b in b_rows["bang.nhat_ky_khoan"] %}` and `{%tr endfor %}`; adjacent rows bound to the same
+list form one block. Inside the loop `b` is the item's values merged over the form's other values,
+so markers, content controls, check boxes and drop-downs of the row work unchanged. A list
+placeholder outside a table row, or a row mixing two lists, is reported as an error.
+
+### PDF copies (`infrastructure/pdf.py`)
+
+`output.pdf: merged | all` writes a PDF next to the merged files (and the combined file) or every
+file. On Windows with Microsoft Word, one PowerShell process drives Word through COM for each batch
+of 10 files (`Documents.Open` read-only, `Fields.Update()`, `ExportAsFixedFormat(…, 17)`,
+`DisplayAlerts = 0`, `Quit` in `finally`); otherwise LibreOffice (`soffice --headless --convert-to
+pdf`, own user profile). Files are converted from copies without `<w:updateFields>` so no dialog can
+block. No converter or a failed file is a warning; the Word files are always kept. The Word path is
+tested with a simulated PowerShell in CI and must be checked on a real Windows PC with Office.
+
 ### Combined print file
 
 With `output.combined_filename`, after all units are finalised the service merges each unit's main

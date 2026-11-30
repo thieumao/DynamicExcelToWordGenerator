@@ -299,11 +299,12 @@ def _child_link(
                 continue
             parent_keys = {V.canonical_key(v, casefold=True) for v in _column(parent.rows, pi)}
             shared = set(keys) & parent_keys
-            # every value found in the list, covering most of its rows' values (a status column
-            # such as 'Kết quả: Đạt' in two lists is not a link)
+            # values found in the list (a rebar table may also hold pile types not used here),
+            # covering most of the list's values (a status column such as 'Kết quả: Đạt' in two
+            # lists is not a link)
             if (
                 len(parent_keys) >= 2
-                and len(shared) >= 0.9 * len(set(keys))
+                and len(shared) >= 0.6 * len(set(keys))
                 and len(shared) >= 0.5 * len(parent_keys)
             ):
                 return pi, ci
@@ -1036,12 +1037,14 @@ def build_profile(
     one_file_per_row: bool = True,
     separate_files: bool = False,
     combined: bool = True,
+    pdf: bool = False,
 ) -> Profile:
     """The profile for the user's choices.
 
     *one_file_per_row*: each row of the list gets one file with all the Word forms in order
     ('01 - C1-T5P.docx'); *separate_files*: each form also as its own file, in a folder per row
-    ('01 - C1-T5P/03 - BienBan01.docx'); *combined*: one more file with every row, to print.
+    ('01 - C1-T5P/03 - BienBan01.docx'); *combined*: one more file with every row, to print;
+    *pdf*: PDF copies of the files to print (one per row, or every file without *one_file_per_row*).
     Without *one_file_per_row* the forms are always made as separate files.
     """
     primary = analysis.primary
@@ -1190,6 +1193,7 @@ def build_profile(
             "merged_filename": merged_name,
             "individual_filename": f"{row_name}/{form_name}.docx",
             "combined_filename": "Tổng hợp - {profile.name}.docx" if combined else None,
+            "pdf": ("merged" if one_file_per_row else "all") if pdf else "none",
         },
     }
     return Profile.model_validate(data)

@@ -66,6 +66,7 @@ from docgen.infrastructure.fs.atomic import (
     finalize,
 )
 from docgen.infrastructure.fs.safety import UnsafeFileError
+from docgen.infrastructure.pdf import available_converter, export_pdf
 from docgen.infrastructure.word.markers import leftover_patterns
 from docgen.infrastructure.word.merger import MergePart, WordMergeEngine
 from docgen.infrastructure.word.repeat import ROWS_VARIABLE
@@ -164,8 +165,10 @@ class _StageTimer:
 
 
 class DocumentGenerationService:
-    def __init__(self, *, pool_threshold: int = POOL_THRESHOLD) -> None:
+    def __init__(self, *, pool_threshold: int = POOL_THRESHOLD, pdf_converter: str | None = None) -> None:
         self.pool_threshold = pool_threshold
+        self.pdf_converter = pdf_converter
+        """'word' | 'libreoffice' | '' (none); None = find one on this computer."""
 
     # ================================================================ run
     def run(
@@ -218,6 +221,8 @@ class DocumentGenerationService:
             self._execute(session, result, reporter, cancel, temp_dir, policy)
             if not cancel.cancelled:
                 self._combine(session, result, reporter, temp_dir)
+            if not cancel.cancelled:
+                self._export_pdf(session, result, reporter, cancel)
             if cancel.cancelled:
                 result.status = "cancelled"
             elif any(u.status == STATUS_ERROR for u in result.units):
@@ -808,6 +813,54 @@ class DocumentGenerationService:
             return
         if fin.path is not None:
             result.combined_path = str(fin.path)
+
+    def _export_pdf(
+        self, session: JobSession, result: JobResult, reporter: ProgressReporter, cancel: CancellationToken
+    ) -> None:
+        """PDF copies next to the Word files: the merged (and combined) files, or every file."""
+        profile, request = session.profile, session.request
+        mode = request.pdf if request.pdf is not None else profile.output.pdf
+        if mode == "none":
+            return
+        merged_units = session.output_kind in (OutputKind.MERGED, OutputKind.BOTH) and profile.merge.enabled
+        files: list[Path] = []
+        for unit in sorted(result.units, key=lambda u: u.index):
+            if unit.status in (STATUS_OK, STATUS_WARNING) and unit.outputs:
+                chosen = unit.outputs[:1] if mode == "merged" and merged_units else unit.outputs
+                files += [Path(p) for p in chosen]
+        if result.combined_path:
+            files.append(Path(result.combined_path))
+        if not files:
+            return
+        converter = self.pdf_converter if self.pdf_converter is not None else available_converter()
+        if not converter:
+            result.issues.append(
+                make_issue(
+                    "pdf.no_converter",
+                    Severity.WARNING,
+                    Category.OUTPUT,
+                    "PDF copies need Microsoft Word (Windows) or LibreOffice, and neither was found; "
+                    "the Word files were created",
+                    suggestion="Install Microsoft Word or LibreOffice, or save the files as PDF from Word.",
+                )
+            )
+            return
+        reporter.stage("pdf")
+        done = export_pdf(files, converter=converter, cancelled=lambda: cancel.cancelled)
+        result.pdf_paths = [done.written[str(f)] for f in files if str(f) in done.written]
+        for source, reason in done.failed.items():
+            result.issues.append(
+                make_issue(
+                    "pdf.failed",
+                    Severity.WARNING,
+                    Category.OUTPUT,
+                    f"No PDF for {Path(source).name}: {reason}",
+                    suggestion="Close the file if it is open, check that Word/LibreOffice works, and "
+                    "run again (the Word file was created).",
+                    name=Path(source).name,
+                    detail=reason,
+                )
+            )
 
     def _finalize_outputs(
         self,

@@ -66,6 +66,19 @@ Mapping costs ≈ 100 µs per record with 10 fields / 5 lookups and ≈ 280 µs 
 
 \* G2 was measured before worker recycling was introduced (see below); G1/G3 rows are after.
 
+Bored-pile quality records at a real contractor's scale (`benchmarks/bench_piles.py`, measured
+2026-11-30 on the container described above, 4 CPUs, automatic workers): 40 piles × 36 Word forms
+(cover, list of records, 11 tasks × request + record + appendix with repeated table rows, sampling
+record), one merged file per pile **and** every form as its own file:
+
+| Scenario | Files written | Total | Per pile | Peak RSS (all processes) |
+|---|---:|---:|---:|---:|
+| P1: 40 piles × 36 forms | 1,480 | **40.3 s** (generate 38.7 s) | 1.0 s | 891 MB |
+
+Reading the workbook, validating and mapping take under 2 s; the rest is rendering, merging and
+verifying. Run `uv run python benchmarks/bench_piles.py --workers 1` for the single-process figure
+on the Windows reference machine.
+
 ### UI responsiveness
 
 `benchmarks/ui_responsiveness.py --employees 100 --workers 2` (sample customer A, 3 templates

@@ -93,6 +93,8 @@ class GeneratePage(QWidget):
         form.addRow("", self.both)
         self.combined = QCheckBox(tr("Also make one file with everything, ready to print"))
         form.addRow("", self.combined)
+        self.pdf = QCheckBox(tr("Also save PDF copies (needs Microsoft Word or LibreOffice)"))
+        form.addRow("", self.pdf)
         self.fail_fast = QCheckBox(tr("Stop at the first error (fail-fast)"))
         form.addRow("", self.fail_fast)
         self.workers = QSpinBox()
@@ -171,6 +173,7 @@ class GeneratePage(QWidget):
         self.templates.clear()
         if p:
             self.combined.setChecked(bool(p.output.combined_filename))
+            self.pdf.setChecked(p.output.pdf != "none")
             for t in p.ordered_templates():
                 item = QListWidgetItem(Path(t.file).name)  # what the user knows: the Word file
                 item.setData(Qt.ItemDataRole.UserRole, t.id)
@@ -266,6 +269,7 @@ class GeneratePage(QWidget):
             error_policy=ErrorPolicy.FAIL_FAST if self.fail_fast.isChecked() else None,
             dry_run=dry_run,
             combined=self.combined.isChecked(),
+            pdf=(p.output.pdf if p.output.pdf != "none" else "merged") if self.pdf.isChecked() else "none",
         )
 
     def _files_from_history(self) -> None:
@@ -387,6 +391,11 @@ class GeneratePage(QWidget):
             + (
                 "\n" + tr("File with everything, to print: {name}", name=Path(result.combined_path).name)
                 if result.combined_path
+                else ""
+            )
+            + (
+                "\n" + tr("{count} PDF file(s) saved.", count=len(result.pdf_paths))
+                if result.pdf_paths
                 else ""
             )
         )

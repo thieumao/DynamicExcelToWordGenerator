@@ -4,9 +4,11 @@ documents must show numbers, dates and times as the contractor writes them."""
 
 from __future__ import annotations
 
+import shutil
 import zipfile
 from pathlib import Path
 
+import pytest
 from docx import Document
 from lxml import etree
 
@@ -258,3 +260,26 @@ def test_list_values_outside_a_table_row_are_reported(tmp_path):
     result = DocumentGenerationService().run(GenerationRequest(profile, kit, workbook, tmp_path / "o"))
     issue = next(i for i in result.all_issues() if i.code == "template.list_outside_table")
     assert issue.severity is Severity.ERROR and issue.placeholder == "Mô tả"
+
+
+def test_pdf_needs_word_or_libreoffice(tmp_path):
+    kit, workbook, _, profile = _wizard_profile(tmp_path, combined=False, pdf=True)
+    assert profile.output.pdf == "merged"
+    request = GenerationRequest(profile, kit, workbook, tmp_path / "out", rows=[6])
+    result = DocumentGenerationService(pdf_converter="").run(request)
+    assert result.status == "completed" and len(result.documents) == 1  # the Word file is made
+    warning = next(i for i in result.all_issues() if i.code == "pdf.no_converter")
+    assert warning.severity is Severity.WARNING and result.pdf_paths == []
+
+
+@pytest.mark.libreoffice
+@pytest.mark.skipif(shutil.which("soffice") is None, reason="LibreOffice not installed")
+def test_pdf_of_each_pile_with_libreoffice(tmp_path):
+    kit, workbook, _, profile = _wizard_profile(tmp_path, separate_files=True, combined=False, pdf=True)
+    request = GenerationRequest(profile, kit, workbook, tmp_path / "out", rows=[6, 7])
+    result = DocumentGenerationService(pdf_converter="libreoffice").run(request)
+    assert result.status == "completed", [str(i) for i in result.all_issues()]
+    assert sorted(Path(p).name for p in result.pdf_paths) == ["01 - C1-T5P.pdf", "02 - C2-T5P.pdf"]
+    for path in result.pdf_paths:
+        assert Path(path).read_bytes().startswith(b"%PDF")
+    assert not list((tmp_path / "out" / "01 - C1-T5P").glob("*.pdf"))  # 'merged': the files to print only

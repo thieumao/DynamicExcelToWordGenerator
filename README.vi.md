@@ -20,6 +20,14 @@ Dùng được ngay cả khi không rành máy tính:
 - **Thông tin công trình nhập một lần** (sheet "tên mục | nội dung"), dùng cho mọi biên bản. Họ tên, chức vụ được tra theo mã (GS01, KT01…).
 - Ngày, giờ kiểu biên bản: `ngày 02 tháng 04 năm 2024`, `08 giờ 00`.
 - Mỗi công việc một file Word, kèm **một file tổng hợp để in** tất cả.
+- **Hồ sơ theo cọc (hồ sơ KCS cọc khoan nhồi):**
+  - nhiều file Word nhỏ (bìa, danh mục, phiếu yêu cầu, biên bản, phụ lục) được gộp đúng thứ tự thành **1 file hồ sơ cho mỗi cọc**, kèm thư mục chứa từng file riêng;
+  - dòng bảng Word tự lặp theo **bảng chi tiết** của từng cọc (nhật ký khoan, xe bê tông, mẫu thí nghiệm), có STT và dòng tổng;
+  - **xuất PDF** bằng Microsoft Word hoặc LibreOffice.
+- Đọc được cả **file Excel làm sẵn để in từng cọc**:
+  - tự nhận sheet danh sách và tiêu đề hai tầng;
+  - số in ra đúng như Excel hiển thị;
+  - cảnh báo ô dùng hàm ngẫu nhiên (RANDBETWEEN) và số bị định dạng thành ngày.
 - Mọi thông báo lỗi bằng tiếng Việt, chỉ rõ sheet, dòng, cột và cách sửa.
 - Các trang cấu hình chi tiết chỉ hiện khi bật *Chế độ nâng cao*.
 
@@ -57,7 +65,7 @@ Hướng dẫn từng bước: [docs/HUONG_DAN_SU_DUNG.md](docs/HUONG_DAN_SU_DUN
 
 ```bash
 uv sync --extra gui
-uv run docgen samples samples          # tạo lại dữ liệu mẫu (customer_a/b/c, xay_dung_nghiem_thu)
+uv run docgen samples samples          # tạo lại dữ liệu mẫu (customer_a/b/c, xay_dung_nghiem_thu, coc_khoan_nhoi)
 uv run docgen-gui                      # mở ứng dụng desktop
 uv run docgen generate --profile samples/xay_dung_nghiem_thu/profile.yaml \
   --excel samples/xay_dung_nghiem_thu/data/HoSoNghiemThu.xlsx --out output/nghiem_thu
