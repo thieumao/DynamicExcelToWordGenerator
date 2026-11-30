@@ -21,6 +21,7 @@ from docgen.domain.profile.io import load_profile
 from docgen.domain.profile.models import OutputKind
 from docgen.infrastructure.word.merger import MergePart, WordMergeEngine
 from docgen.infrastructure.word.renderer import TemplateRenderer
+from docgen.testing.coc_khoan_nhoi import write_kit as write_pile_kit
 from docgen.testing.construction import write_construction_kit
 from docgen.testing.samples import write_customer_a, write_customer_b, write_customer_c
 
@@ -77,6 +78,7 @@ def test_generated_documents_conform_to_office_schemas(validator: Path, tmp_path
         (write_customer_b, "b"),
         (write_customer_c, "c"),
         (write_construction_kit, "xay_dung"),
+        (write_pile_kit, "coc_khoan_nhoi"),
     )
     for writer, name in writers:
         profile_path, workbook = writer(tmp_path / f"src_{name}")

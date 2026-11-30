@@ -22,7 +22,7 @@ import difflib
 import io
 import re
 import zipfile
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence, Set
 from dataclasses import dataclass, field
 from decimal import Decimal
 from itertools import islice
@@ -34,6 +34,7 @@ from lxml import etree
 from docgen.application.workbook import suggest_identifier
 from docgen.domain.data import values as V
 from docgen.domain.data.excel_format import excel_format_of, format_excel_number, with_format
+from docgen.domain.mapping.engine import aggregate_values
 from docgen.domain.mapping.transforms import DEFAULT_REGISTRY, TransformContext, TransformError
 from docgen.domain.profile.models import MarkerConfig, MarkerStyle, Profile
 from docgen.infrastructure.excel.header_detect import detect_header_row
@@ -44,6 +45,7 @@ from docgen.infrastructure.word.spots import SpotOptions, process_spots
 ROLE_LIST = "list"
 ROLE_INFO = "info"
 ROLE_LOOKUP = "lookup"
+ROLE_CHILD = "child"
 ROLE_IGNORE = "ignore"
 
 PRIMARY_ID = "ds"
@@ -277,20 +279,62 @@ def _column(rows: Sequence[Sequence[Any]], index: int) -> list[Any]:
     return [r[index] for r in rows if index < len(r) and not V.is_empty(r[index])]
 
 
+def _child_link(
+    child: SheetPlan, parent: SheetPlan, *, skip: Set[int] = frozenset()
+) -> tuple[int, int] | None:
+    """(column of *parent*, column of *child*) when *child* holds several rows per row of the
+    list: a column with the same title whose values are found in the list and repeat
+    ('Tên cọc' in 'Nhật ký khoan'; 'Chiều dài cọc L (m)' in 'Bảng thép')."""
+    for ci, header in enumerate(child.headers):
+        if not header:
+            continue
+        values = _column(child.rows, ci)
+        keys = [V.canonical_key(v, casefold=True) for v in values]
+        if len(keys) < 2 or len(set(keys)) == len(keys):
+            continue
+        for pi, parent_header in enumerate(parent.headers):
+            if pi in skip or not parent_header:
+                continue
+            if V.normalize_label(parent_header) != V.normalize_label(header):
+                continue
+            parent_keys = {V.canonical_key(v, casefold=True) for v in _column(parent.rows, pi)}
+            shared = set(keys) & parent_keys
+            # every value found in the list, covering most of its rows' values (a status column
+            # such as 'Kết quả: Đạt' in two lists is not a link)
+            if (
+                len(parent_keys) >= 2
+                and len(shared) >= 0.9 * len(set(keys))
+                and len(shared) >= 0.5 * len(parent_keys)
+            ):
+                return pi, ci
+    return None
+
+
+def _usable(sheet: SheetPlan, primary: SheetPlan) -> bool:
+    """A table with real column titles that is not a print page."""
+    return (
+        sheet is not primary
+        and not sheet.hidden
+        and bool(sheet.rows)
+        and sheet.quality >= 0.5
+        and sheet.cross_ratio <= 0.3
+    )
+
+
 def _detect_links(analysis: QuickAnalysis) -> None:
+    """Lookup tables found by a code of the list, then detail sheets (several rows per row)."""
     primary = analysis.primary
     for sheet in analysis.sheets:
         sheet.links = []
     if primary is None:
         return
+    for sheet in analysis.sheets:
+        if sheet.role == ROLE_CHILD:
+            sheet.role = ROLE_IGNORE  # found again below
     taken: set[int] = set()
+    codes: set[int] = set()
     candidates = [
-        s
-        for s in analysis.sheets
-        if s is not primary
-        and s.role in (ROLE_LOOKUP, ROLE_IGNORE, ROLE_INFO)
-        and s.quality >= 0.5
-        and s.cross_ratio <= 0.3
+        s for s in analysis.sheets if s.role in (ROLE_LOOKUP, ROLE_IGNORE, ROLE_INFO) and _usable(s, primary)
     ]
     for ci, header in enumerate(primary.headers):
         values = _column(primary.rows, ci)
@@ -301,8 +345,6 @@ def _detect_links(analysis: QuickAnalysis) -> None:
         wanted = {V.canonical_key(v, casefold=True) for v in values}
         best: tuple[float, SheetPlan, int] | None = None
         for sheet in candidates:
-            if not sheet.headers or not sheet.rows:
-                continue
             for ki, key_header in enumerate(sheet.headers):
                 keys = _column(sheet.rows, ki)
                 if not key_header or not keys or _is_sequence(keys):
@@ -319,12 +361,22 @@ def _detect_links(analysis: QuickAnalysis) -> None:
                     best = (coverage, sheet, ki)
         if best is not None and ci not in taken:
             taken.add(ci)
+            if V.normalize_label(best[1].headers[best[2]]) != V.normalize_label(header):
+                codes.add(ci)  # a code of something else ('Mã giám sát' -> 'Nhân sự'.'Mã')
             best[1].links.append((ci, best[2]))
             if best[1].role != ROLE_LOOKUP:
                 best[1].role = ROLE_LOOKUP
     for sheet in analysis.sheets:
         if sheet.role == ROLE_LOOKUP and not sheet.links:
             sheet.role = ROLE_INFO if sheet.info else ROLE_IGNORE
+    # detail sheets: through a column of the list that is not a code looked up elsewhere
+    # ('Mã giám sát' in two lists is not a reason to make one the details of the other)
+    for sheet in analysis.sheets:
+        if sheet.role == ROLE_IGNORE and _usable(sheet, primary):
+            link = _child_link(sheet, primary, skip=codes)
+            if link is not None:
+                sheet.role = ROLE_CHILD
+                sheet.links = [link]
 
 
 def analyze_workbook(path: Path, *, max_rows: int = MAX_ROWS) -> QuickAnalysis:
@@ -529,6 +581,8 @@ class ProfileParts:
     sheet_ids: dict[str, str]
     column_ids: dict[tuple[str, int], str]
     """(sheet name, column index or info label index) -> column id."""
+    lists: dict[str, str] = field(default_factory=dict)
+    """detail sheet name -> its name in the documents ('nhat_ky_khoan' for 'Nhật ký khoan')."""
 
 
 def _kind(values: Iterable[Any]) -> str:
@@ -681,7 +735,8 @@ def _strip_code_word(header: str) -> str:
 def plan_ids(analysis: QuickAnalysis) -> ProfileParts:
     sheet_ids: dict[str, str] = {}
     column_ids: dict[tuple[str, int], str] = {}
-    n_info = n_lookup = 0
+    lists: dict[str, str] = {}
+    n_info = n_lookup = n_child = 0
     for sheet in analysis.sheets:
         taken: set[str] = set()
         if sheet.role == ROLE_LIST:
@@ -695,12 +750,17 @@ def plan_ids(analysis: QuickAnalysis) -> ProfileParts:
             n_lookup += 1
             sheet_ids[sheet.name] = f"tc{n_lookup}"
             headers = sheet.headers
+        elif sheet.role == ROLE_CHILD and sheet.links:
+            n_child += 1
+            sheet_ids[sheet.name] = f"ct{n_child}"
+            lists[sheet.name] = suggest_identifier(sheet.name, set(lists.values()))
+            headers = sheet.headers
         else:
             continue
         for i, header in enumerate(headers):
             if header:
                 column_ids[(sheet.name, i)] = suggest_identifier(header, taken)
-    return ProfileParts(sheet_ids, column_ids)
+    return ProfileParts(sheet_ids, column_ids, lists)
 
 
 def value_options(analysis: QuickAnalysis) -> list[ValueOption]:
@@ -756,7 +816,73 @@ def value_options(analysis: QuickAnalysis) -> list[ValueOption]:
                         sample_values,
                         (header,) if same_key else (f"{header} {about}", f"{header} của {about}"),
                     )
+    if primary is not None:
+        for sheet in analysis.sheets:
+            if sheet.role == ROLE_CHILD and sheet.name in parts.lists:
+                options += _detail_options(sheet, primary, parts)
     return options
+
+
+def _detail_options(sheet: SheetPlan, primary: SheetPlan, parts: ProfileParts) -> list[ValueOption]:
+    """Values of a detail sheet: each column (for table rows repeated once per line of the
+    pile), the line number, totals of number columns and the number of lines."""
+    pi, ki = sheet.links[0]
+    name = parts.lists[sheet.name]
+    coll = f"bang.{name}"
+    group = f"Bảng chi tiết: {sheet.name}"
+    first = _column(primary.rows, pi)
+    first_key = V.canonical_key(first[0], casefold=True) if first else None
+    mine = [r for r in sheet.rows if ki < len(r) and V.canonical_key(r[ki], casefold=True) == first_key]
+    own_number = any(V.normalize_label(h, accents=True) in _SEQUENCE_HEADERS for h in sheet.headers if h)
+    out = (
+        []
+        if own_number
+        else [
+            ValueOption(
+                f"{coll}[]#",
+                f"{sheet.name} ▸ STT (1, 2, 3 …)",
+                group,
+                "1",
+                {},
+                (f"{sheet.name} STT", "STT", "TT", "Số TT"),
+                kind="integer",
+            )
+        ]
+    )
+    for ci, header in enumerate(sheet.headers):
+        cid = parts.column_ids.get((sheet.name, ci))
+        if not cid or ci == ki:
+            continue  # the pile's name is the list's own value
+        values = _column(mine, ci) + _column(sheet.rows, ci)
+        out += _variants(
+            f"{coll}[].{cid}", f"{sheet.name} ▸ {header}", group, {"source": cid}, values, (header,)
+        )
+        numbers = _numbers(values)
+        if numbers and len(numbers) == len(values) and not _is_sequence(_column(sheet.rows, ci)):
+            total = aggregate_values("sum", _column(mine, ci))
+            out.append(
+                ValueOption(
+                    f"tong.{name}.{cid}",
+                    f"{sheet.name} ▸ Tổng {header}",
+                    group,
+                    _sample(total, []),
+                    {"op": "sum", "of": cid},
+                    (f"Tổng {header}", f"Tổng cộng {header}"),
+                    kind="number",
+                )
+            )
+    out.append(
+        ValueOption(
+            f"dem.{name}",
+            f"{sheet.name} ▸ Số dòng",
+            group,
+            str(len(mine)),
+            {"op": "count"},
+            (f"Số dòng {sheet.name}", f"Số {sheet.name}"),
+            kind="integer",
+        )
+    )
+    return out
 
 
 # ------------------------------------------------------------------ Word
@@ -949,6 +1075,23 @@ def build_profile(
         elif sheet.header_row and sheet.header_row > 1:
             config["header"] = {"mode": "fixed", "row": sheet.header_row}
         sheets.append(config)
+        if sheet.role == ROLE_CHILD:
+            pi, ki = sheet.links[0]
+            relationships.append(
+                {
+                    "id": f"r_{sid}",
+                    "from": PRIMARY_ID,
+                    "to": sid,
+                    "keys": [
+                        {
+                            "from": parts.column_ids[(primary.name, pi)],
+                            "to": parts.column_ids[(sheet.name, ki)],
+                        }
+                    ],
+                    "cardinality": "one_to_many",
+                    "key_normalize": {"casefold": True},
+                }
+            )
         if sheet.role == ROLE_LOOKUP:
             for ci, ki in sheet.links:
                 pcid = parts.column_ids[(primary.name, ci)]
@@ -961,7 +1104,7 @@ def build_profile(
                         "key_normalize": {"casefold": True},
                     }
                 )
-    fields = [{"name": o.path, **o.rule} for o in options.values() if o.base or o.path in used]
+    rules = {o.path: o.rule for o in options.values() if (o.base or o.path in used) and not _is_total(o.path)}
     upper_fields: set[str] = set()
     templates: list[dict[str, Any]] = []
     taken: set[str] = set()
@@ -982,7 +1125,7 @@ def build_profile(
                     upper_fields.add(upper)
                     rule = dict(option.rule)
                     rule["transforms"] = [*rule.get("transforms", []), "upper"]
-                    fields.append({"name": upper, **rule})
+                    rules[upper] = rule
                 bindings[input_name] = upper
         tid = suggest_identifier(Path(choice.file).stem, taken)
         templates.append(
@@ -998,6 +1141,29 @@ def build_profile(
                 "missing_placeholder": "empty",  # unmatched inputs were left empty on purpose
             }
         )
+    fields = [{"name": path, **rule} for path, rule in rules.items() if "[]" not in path]
+    collections: list[dict[str, Any]] = []
+    aggregations: list[dict[str, Any]] = []
+    for sheet in analysis.sheets:
+        list_name = parts.lists.get(sheet.name)
+        if sheet.role != ROLE_CHILD or list_name is None:
+            continue
+        relationship = f"r_{parts.sheet_ids[sheet.name]}"
+        prefix = f"bang.{list_name}[]."
+        collections.append(
+            {
+                "name": f"bang.{list_name}",
+                "relationship": relationship,
+                "fields": [
+                    {"name": path[len(prefix) :], **rule}
+                    for path, rule in rules.items()
+                    if path.startswith(prefix)
+                ],
+            }
+        )
+        for path in sorted(used):
+            if path.startswith((f"tong.{list_name}.", "dem.")) and path.split(".")[1] == list_name:
+                aggregations.append({"name": path, "relationship": relationship, **options[path].rule})
     title = _title_column(primary, parts)
     row_name = "{unit.index:02d}" + (f" - {{dong.{title}}}" if title else "")
     merged_name = f"{row_name}.docx"
@@ -1015,6 +1181,8 @@ def build_profile(
         "excel": {"primary": PRIMARY_ID, "sheets": sheets, "formula_policy": "cached_warn"},
         "relationships": relationships,
         "fields": fields,
+        "collections": collections,
+        "aggregations": aggregations,
         "templates": templates,
         "merge": {"order": [t["id"] for t in templates]},
         "generation": {"unit": "record", "output": output_kind},
@@ -1025,6 +1193,11 @@ def build_profile(
         },
     }
     return Profile.model_validate(data)
+
+
+def _is_total(path: str) -> bool:
+    """Totals and counts of a detail sheet (made only when used)."""
+    return path.startswith(("tong.", "dem."))
 
 
 def _is_upper(text: str) -> bool:
@@ -1082,6 +1255,12 @@ def describe(analysis: QuickAnalysis) -> list[str]:
                     f"   Bỏ qua {shown}{more}: công thức chỉ đúng cho dòng đang chọn trong Excel "
                     "(nên lấy giá trị này từ sheet danh sách)."
                 )
+        elif sheet.role == ROLE_CHILD and analysis.primary is not None and sheet.links:
+            pi, _ = sheet.links[0]
+            lines.append(
+                f"Sheet '{sheet.name}': bảng chi tiết theo cột '{analysis.primary.headers[pi]}' "
+                f"({sheet.row_count} dòng) – dòng bảng Word dùng các cột này sẽ lặp lại cho từng dòng."
+            )
         elif sheet.role == ROLE_LOOKUP and analysis.primary is not None:
             cols = ", ".join(f"'{analysis.primary.headers[ci]}'" for ci, _ in sheet.links)
             lines.append(f"Sheet '{sheet.name}': bảng tra cứu theo cột {cols}.")

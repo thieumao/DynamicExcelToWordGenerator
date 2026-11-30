@@ -627,5 +627,10 @@
  "Each form as its own file too, in a folder per row": "Thêm: mỗi mẫu một file riêng, mỗi dòng một thư mục",
  "Also make one file with every row, ready to print": "Thêm: 1 file gồm tất cả các dòng để in",
  "Add a whole folder…": "Thêm cả thư mục…",
- "Add all Word files of a folder": "Thêm tất cả file Word trong thư mục"
+ "Add all Word files of a folder": "Thêm tất cả file Word trong thư mục",
+ "Details – several rows per row of the list (drilling log…)": "Bảng chi tiết – nhiều dòng cho mỗi dòng danh sách (nhật ký khoan…)",
+ "issue:template.list_outside_table": "Chỗ điền '{placeholder}' (mẫu {template}) lấy giá trị từ một bảng chi tiết nhưng không nằm trong dòng của bảng Word, nên không thể lặp lại cho từng dòng",
+ "hint:template.list_outside_table": "Đặt chỗ điền này vào một dòng của bảng Word, hoặc chọn một giá trị đơn (ví dụ Tổng, Số dòng).",
+ "issue:template.list_rows_mixed": "Một dòng bảng trong mẫu {template} dùng giá trị của nhiều bảng chi tiết cùng lúc ({placeholder})",
+ "hint:template.list_rows_mixed": "Mỗi dòng bảng Word chỉ lặp theo một bảng chi tiết; tách thành các bảng riêng."
 }

@@ -68,6 +68,7 @@ from docgen.infrastructure.fs.atomic import (
 from docgen.infrastructure.fs.safety import UnsafeFileError
 from docgen.infrastructure.word.markers import leftover_patterns
 from docgen.infrastructure.word.merger import MergePart, WordMergeEngine
+from docgen.infrastructure.word.repeat import ROWS_VARIABLE
 from docgen.infrastructure.word.verifier import verify_docx
 
 DEFAULT_COMBINED_NAME = "Tổng hợp - {profile.name}.docx"
@@ -456,7 +457,24 @@ class DocumentGenerationService:
             base.setdefault("unit", ctx.get("unit"))
         else:
             base = dict(ctx)
-        base["b"] = {name: get_path(ctx, path) for name, path in tpl.bindings.items()}
+        values = {name: get_path(ctx, path) for name, path in tpl.bindings.items() if "[]" not in path}
+        base["b"] = values
+        if tpl.repeats:
+            rows: dict[str, list[dict[str, Any]]] = {}
+            for coll, names in tpl.repeats.items():
+                items = get_path(ctx, coll)
+                items = items if isinstance(items, list) else []
+                rows[coll] = [
+                    {
+                        **values,
+                        **{
+                            name: i if rest == "#" else (get_path(item, rest) if rest else item)
+                            for name, rest in names.items()
+                        },
+                    }
+                    for i, item in enumerate(items, start=1)
+                ]
+            base[ROWS_VARIABLE] = rows
         return base
 
     def _included(

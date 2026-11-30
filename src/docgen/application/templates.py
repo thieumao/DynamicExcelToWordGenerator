@@ -15,6 +15,7 @@ from docgen.infrastructure.word.inspector import (
     compile_template,
     inspect_compiled,
 )
+from docgen.infrastructure.word.repeat import repeat_rows
 from docgen.infrastructure.word.spots import KIND_BLANK, Spot, SpotOptions, process_spots
 
 
@@ -30,6 +31,9 @@ class PreparedTemplate:
     unknown_paths: list[str] = field(default_factory=list)
     spots: list[Spot] = field(default_factory=list)
     """Form inputs found in the document (content controls, form fields, blanks)."""
+    repeats: dict[str, dict[str, str]] = field(default_factory=dict)
+    """list path -> {placeholder name: path inside an item ('' = the item, '#' = 1, 2, 3 …)} for
+    table rows repeated once per item."""
 
 
 def spot_options(spec: TemplateSpec) -> SpotOptions:
@@ -212,7 +216,8 @@ def prepare_template(
     for name in inspection.binding_names:
         if name in spec.bindings:
             prepared.bindings[name] = spec.bindings[name]
-            if not schema.knows(spec.bindings[name]):
+            bound = spec.bindings[name]
+            if not schema.knows(bound[:-1] if bound.endswith("[]#") else bound):
                 issues.append(
                     make_issue(
                         "template.binding_unknown_path",
@@ -275,4 +280,44 @@ def prepare_template(
                     placeholder=path_ref,
                 )
             )
+    _repeat_rows(prepared, issues)
     return prepared, issues
+
+
+def _repeat_rows(prepared: PreparedTemplate, issues: list[Issue]) -> None:
+    """Table rows bound to a list ('bang.nhat_ky_khoan[].tu_gio') repeat once per item."""
+    for name, path in prepared.bindings.items():
+        if "[]" in path:
+            coll, _, rest = path.partition("[]")
+            prepared.repeats.setdefault(coll, {})[name] = rest.lstrip(".")
+    if not prepared.repeats:
+        return
+    spec = prepared.spec
+    result = repeat_rows(prepared.compiled, {c: set(names) for c, names in prepared.repeats.items()})
+    prepared.compiled = result.data
+    for name in result.outside:
+        issues.append(
+            make_issue(
+                "template.list_outside_table",
+                Severity.ERROR,
+                Category.PLACEHOLDER,
+                f"Placeholder '{name}' is bound to a list ({prepared.bindings[name]}) but is not in a "
+                "table row; only table rows can repeat once per item",
+                suggestion="Put it in a row of a Word table, or bind it to a single value "
+                "(a total, the first item…).",
+                template=spec.id,
+                placeholder=name,
+            )
+        )
+    for names in result.mixed:
+        issues.append(
+            make_issue(
+                "template.list_rows_mixed",
+                Severity.ERROR,
+                Category.PLACEHOLDER,
+                f"One table row uses values of several lists ({names}); a row can repeat for one list",
+                suggestion="Use one list per table row.",
+                template=spec.id,
+                placeholder=names,
+            )
+        )

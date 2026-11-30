@@ -393,4 +393,4 @@ def test_wizard_makes_one_file_per_pile_from_a_folder_of_forms(qtbot, tmp_path):
     assert generate.result.status == "completed", [str(i) for i in generate.result.all_issues()]
     out = tmp_path / "ket qua"
     assert len(list(out.glob("*.docx"))) == 6
-    assert len(list((out / "01 - C1-T5P").glob("*.docx"))) == 6
+    assert len(list((out / "01 - C1-T5P").glob("*.docx"))) == 10  # every form of the pile

@@ -146,8 +146,13 @@ def _wizard_profile(tmp_path: Path, **options):
 
 def test_one_file_per_pile_with_every_form_in_order(tmp_path):
     kit, workbook, words, profile = _wizard_profile(tmp_path, separate_files=True, combined=False)
-    unmatched = [(w.file, i.name) for w in words for i in w.scan.inputs if i.name not in w.bindings]
-    assert unmatched == []  # every place in the forms found its value by name
+    unmatched = [
+        (w.file, i.name)
+        for w in words
+        for i in w.scan.inputs
+        if i.kind == "marker" and i.name not in w.bindings
+    ]
+    assert unmatched == []  # every <<…>> in the forms found its value by name
     assert profile.generation.output.value == "both"
     result = DocumentGenerationService().run(GenerationRequest(profile, kit, workbook, tmp_path / "out"))
     assert result.status == "completed", [str(i) for i in result.all_issues()]
@@ -163,8 +168,12 @@ def test_one_file_per_pile_with_every_form_in_order(tmp_path):
         "01 - Danh muc bien ban.docx",
         "02 - PYC 01.docx",
         "03 - BB 01.docx",
+        "10 - PL 04.docx",
+        "11 - PL 05.docx",
         "20 - PYC 10.docx",
         "21 - BB 10.docx",
+        "22 - PL 10.docx",
+        "23 - BB lay mau.docx",
     ]
     text = text_of(out / "01 - C1-T5P.docx")
     order = [
@@ -188,4 +197,64 @@ def test_one_file_per_pile_with_every_form_in_order(tmp_path):
     ):
         assert expected in text, expected
     root = etree.fromstring(zipfile.ZipFile(out / "01 - C1-T5P.docx").read("word/document.xml"))
-    assert len(list(root.iter(W + "sectPr"))) == 6  # each form keeps its own page setup
+    assert len(list(root.iter(W + "sectPr"))) == 10  # each form keeps its own page setup
+
+
+def _table_rows(path: Path, index: int = 0) -> list[list[str]]:
+    table = Document(str(path)).tables[index]
+    return [[cell.text for cell in row.cells] for row in table.rows]
+
+
+def test_table_rows_repeat_once_per_line_of_each_pile(tmp_path):
+    kit, workbook, words, profile = _wizard_profile(tmp_path, separate_files=True, combined=False)
+    pl10 = next(t for t in profile.templates if t.file.endswith("22 - PL 10.docx"))
+    assert pl10.bindings["Biển số xe"] == "bang.do_be_tong[].bien_so_xe"
+    assert pl10.bindings["Tổng Thể tích (m3)"] == "tong.do_be_tong.the_tich_m3"
+    assert {c.name for c in profile.collections} == {
+        "bang.nhat_ky_khoan",
+        "bang.do_be_tong",
+        "bang.lay_mau",
+        "bang.bang_thep",
+    }
+    result = DocumentGenerationService().run(GenerationRequest(profile, kit, workbook, tmp_path / "out"))
+    assert result.status == "completed", [str(i) for i in result.all_issues()]
+    first, second = tmp_path / "out" / "01 - C1-T5P", tmp_path / "out" / "02 - C2-T5P"
+
+    trucks = _table_rows(first / "22 - PL 10.docx")
+    assert len(trucks) == 1 + 5 + 1  # header, 5 trucks, total
+    assert trucks[1][:5] == ["1", "99H-02202", "15h 45'", "5", "15h 50'"]
+    assert trucks[1][7:10] == ["11,0", "-38,04", "-28,54"]  # the cells' Excel formats
+    assert trucks[-1][0] == "Tổng" and trucks[-1][7] == "48,5" and trucks[-1][10] == "14"
+    assert len(_table_rows(second / "22 - PL 10.docx")) == 1 + 4 + 1  # this pile had 4 trucks
+    assert _table_rows(second / "22 - PL 10.docx")[-1][7] == "37,5"
+    assert "Biện pháp và cấp bê tông: 5 xe mix" in text_of(first / "22 - PL 10.docx")
+
+    log = _table_rows(first / "11 - PL 05.docx")
+    assert [r[0] for r in log[1:]] == ["1", "2", "3", "4", "5", "6"]  # automatic line numbers
+    assert log[1][1:4] == ["20/08/2026", "07h 00'", "08h 00'"] and log[-1][8] == "Cát sạn lẫn cuội sỏi"
+    assert len(_table_rows(second / "11 - PL 05.docx")) == 1 + 4
+
+    samples = _table_rows(first / "23 - BB lay mau.docx")
+    assert len(samples) == 1 + 14 and samples[14][1] == "C1 T5P-14"
+    assert len(_table_rows(second / "23 - BB lay mau.docx")) == 1 + 11
+
+    rebar = _table_rows(first / "10 - PL 04.docx")  # by pile length L = 40
+    assert [r[1] for r in rebar[1:-1]] == ["P1A", "P1B", "P2", "P3", "P4"]
+    assert rebar[1][3] == "10.700" and rebar[-1][5] == "1.828,89"
+    t6p = _table_rows(tmp_path / "out" / "04 - C1-T6P" / "10 - PL 04.docx")  # L = 44
+    assert t6p[1][3] == "11.100"
+
+
+def test_list_values_outside_a_table_row_are_reported(tmp_path):
+    kit, workbook, words, profile = _wizard_profile(tmp_path, combined=False)
+    doc = Document()
+    doc.add_paragraph("Mô tả: <<Mô tả>>")  # a detail column, not in a table row
+    doc.save(str(kit / "templates" / "99 - Sai.docx"))
+    scan = q.scan_word(kit / "templates" / "99 - Sai.docx")
+    analysis = q.analyze_workbook(workbook)
+    words = [q.WordChoice("templates/99 - Sai.docx", scan, q.suggest(scan.inputs, q.value_options(analysis)))]
+    assert words[0].bindings == {"Mô tả": "bang.nhat_ky_khoan[].mo_ta"}
+    profile = q.build_profile(analysis, words, profile_id="sai", name="Sai", combined=False)
+    result = DocumentGenerationService().run(GenerationRequest(profile, kit, workbook, tmp_path / "o"))
+    issue = next(i for i in result.all_issues() if i.code == "template.list_outside_table")
+    assert issue.severity is Severity.ERROR and issue.placeholder == "Mô tả"

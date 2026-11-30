@@ -611,6 +611,181 @@ def record_template(path: Path, number: str) -> None:
     doc.save(str(path))
 
 
+def _appendix_head(doc: Any, number: str, title: str) -> None:
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+
+    center = WD_ALIGN_PARAGRAPH.CENTER
+    _p(doc, "<<Dự án>>", bold=True, align=center)
+    _p(doc, "<<Gói thầu>>", align=center)
+    _p(doc, f"PHỤ LỤC SỐ: {number}", bold=True, align=center)
+    _p(
+        doc,
+        f"(Kèm theo biên bản nghiệm thu số: CVXD/CKN/<<Mã cầu (số BB)>>/<<Tên cọc>>-{number})",
+        bold=True,
+        align=center,
+    )
+    _p(doc, f"1. Nội dung kiểm tra: {title}", bold=True)
+
+
+def _detail_table(doc: Any, headers: list[str], row: list[str], total: list[str] | None = None) -> None:
+    """A table whose second row is repeated once per line of a detail sheet."""
+    table = doc.add_table(rows=2 + (1 if total else 0), cols=len(headers))
+    table.style = "Table Grid"
+    for c, title in enumerate(headers):
+        _cell(table, 0, c, title, bold=True)
+    for c, marker in enumerate(row):
+        _cell(table, 1, c, marker)
+    for c, text in enumerate(total or []):
+        _cell(table, 2, c, text, bold=True)
+
+
+def _appendix_end(doc: Any) -> None:
+    from docgen.testing.construction import _signatures
+
+    _p(doc, "2. Các ý kiến khác (nếu có): Không")
+    _p(doc, "3. Kết luận:   ☑ Đồng ý nghiệm thu        ☐ Không đồng ý nghiệm thu", bold=True)
+    _signatures(
+        doc,
+        ("ĐẠI DIỆN TƯ VẤN GIÁM SÁT", "<<Họ tên tư vấn giám sát>>"),
+        ("ĐẠI DIỆN NHÀ THẦU THI CÔNG", "<<Họ tên cán bộ kỹ thuật>>"),
+    )
+
+
+def rebar_template(path: Path) -> None:
+    """PL04: the rebar schedule of the pile's length."""
+    doc = _word()
+    _appendix_head(doc, "04", "Lồng cốt thép cọc khoan nhồi <<Tên cọc>> (L = <<Chiều dài cọc L (m)>> m)")
+    _detail_table(
+        doc,
+        ["STT", "Ký hiệu", "Đường kính", "Chiều dài (mm)", "Số lượng", "Khối lượng (kg)"],
+        [
+            "<<Bảng thép STT>>",
+            "<<Ký hiệu>>",
+            "<<Đường kính>>",
+            "<<Chiều dài (mm)>>",
+            "<<Bảng thép Số lượng>>",
+            "<<Khối lượng (kg)>>",
+        ],
+        ["", "Tổng", "", "", "", "<<Tổng Khối lượng (kg)>>"],
+    )
+    _appendix_end(doc)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    doc.save(str(path))
+
+
+def drilling_template(path: Path) -> None:
+    """PL05: the drilling log, one table line per line of 'Nhật ký khoan'."""
+    doc = _word()
+    _appendix_head(doc, "05", "Công tác khoan cọc <<Tên cọc>>")
+    _p(doc, "- Cao độ đỉnh ống vách: <<CĐ đỉnh vách TT (m)>> m")
+    _p(doc, "- Cao độ mũi cọc thiết kế: <<CĐ mũi cọc TK (m)>> m")
+    _detail_table(
+        doc,
+        [
+            "TT",
+            "Ngày",
+            "Từ giờ",
+            "Đến giờ",
+            "Cao độ từ (m)",
+            "Cao độ đến (m)",
+            "Lớp TK",
+            "Lớp TT",
+            "Mô tả địa chất",
+        ],
+        [
+            "<<Nhật ký khoan STT>>",
+            "<<Nhật ký khoan Ngày>>",
+            "<<Từ giờ h>>",
+            "<<Đến giờ h>>",
+            "<<Cao độ từ (m)>>",
+            "<<Cao độ đến (m)>>",
+            "<<Lớp TK>>",
+            "<<Lớp TT>>",
+            "<<Mô tả>>",
+        ],
+    )
+    _appendix_end(doc)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    doc.save(str(path))
+
+
+def pour_template(path: Path) -> None:
+    """PL10: concrete pour, one line per truck and the totals."""
+    doc = _word()
+    _appendix_head(doc, "10", "Theo dõi đổ bê tông và lấy mẫu bê tông")
+    _p(doc, "- Khối lượng bê tông thiết kế: <<BT cọc C30 TK (m3)>> m3")
+    _p(doc, "- Khối lượng bê tông thực tế: <<BT thực tế (m3)>> m3")
+    _p(doc, "- Biện pháp và cấp bê tông: <<Số dòng Đổ bê tông>> xe mix")
+    _detail_table(
+        doc,
+        [
+            "Số xe",
+            "Biển số",
+            "Đến",
+            "Chờ (phút)",
+            "Đổ",
+            "Độ sụt (cm)",
+            "Nhiệt độ (°C)",
+            "Thể tích (m3)",
+            "CĐ ống đổ (m)",
+            "CĐ BT (m)",
+            "Số mẫu",
+        ],
+        [
+            "<<Xe số>>",
+            "<<Biển số xe>>",
+            "<<Giờ đến h>>",
+            "<<Chờ (phút)>>",
+            "<<Giờ đổ h>>",
+            "<<Độ sụt (cm)>>",
+            "<<Nhiệt độ (°C)>>",
+            "<<Thể tích (m3)>>",
+            "<<CĐ ống đổ (m)>>",
+            "<<CĐ bê tông (m)>>",
+            "<<Số mẫu>>",
+        ],
+        ["Tổng", "", "", "", "", "", "", "<<Tổng Thể tích (m3)>>", "", "", "<<Tổng Số mẫu>>"],
+    )
+    _appendix_end(doc)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    doc.save(str(path))
+
+
+def samples_template(path: Path) -> None:
+    """Biên bản lấy mẫu bê tông: one line per sample."""
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+
+    from docgen.testing.construction import _signatures
+
+    doc = _word()
+    center = WD_ALIGN_PARAGRAPH.CENTER
+    _p(doc, "Phiếu yêu cầu <<BB10 Số phiếu yêu cầu>>", italic=True, align=center)
+    _p(doc, "BIÊN BẢN LẤY MẪU BÊ TÔNG XI MĂNG", bold=True, align=center, size=14)
+    _p(doc, "1. Dự án: <<Dự án>>")
+    _p(doc, "2. Hạng mục: Bê tông CKN <<Tên cọc>>")
+    _p(doc, "Ngày lấy mẫu: <<BB10 Ngày bằng chữ>>")
+    _p(doc, "Đơn vị thí nghiệm: <<Đơn vị thí nghiệm>> – Ông (bà): <<Họ tên thí nghiệm viên>>")
+    _detail_table(
+        doc,
+        ["Stt", "Ký hiệu mẫu", "Vị trí lấy mẫu", "Đơn vị", "Số lượng", "Yêu cầu thí nghiệm"],
+        [
+            "<<Lấy mẫu STT>>",
+            "<<Ký hiệu mẫu>>",
+            "<<Vị trí lấy mẫu>>",
+            "<<Đơn vị>>",
+            "<<Lấy mẫu Số lượng>>",
+            "<<Yêu cầu thí nghiệm>>",
+        ],
+    )
+    _signatures(
+        doc,
+        ("ĐƠN VỊ THI CÔNG", "<<Họ tên cán bộ kỹ thuật>>"),
+        ("TƯ VẤN GIÁM SÁT", "<<Họ tên tư vấn giám sát>>"),
+    )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    doc.save(str(path))
+
+
 TEMPLATE_DIR = "templates"
 
 
@@ -622,9 +797,54 @@ def write_templates(directory: Path) -> list[Path]:
         (folder / "01 - Danh muc bien ban.docx", list_template),
         (folder / "02 - PYC 01.docx", lambda p: request_template(p, "01")),
         (folder / "03 - BB 01.docx", lambda p: record_template(p, "01")),
+        (folder / "10 - PL 04.docx", rebar_template),
+        (folder / "11 - PL 05.docx", drilling_template),
         (folder / "20 - PYC 10.docx", lambda p: request_template(p, "10")),
         (folder / "21 - BB 10.docx", lambda p: record_template(p, "10")),
+        (folder / "22 - PL 10.docx", pour_template),
+        (folder / "23 - BB lay mau.docx", samples_template),
     ]
     for path, make in files:
         make(path)
     return [path for path, _ in files]
+
+
+KIT_ID = "ho_so_coc_khoan_nhoi"
+KIT_NAME = "Hồ sơ KCS cọc khoan nhồi (mẫu)"
+PROFILE_FILE = "profile_coc_khoan_nhoi.yaml"
+
+
+def build_kit_profile(directory: Path, workbook: Path, files: list[Path]) -> Any:
+    """The profile made by the quick-start wizard from the kit's Excel and Word files, with the
+    suggested matches only (every <<…>> of the kit's forms is found by its name)."""
+    from docgen.application import quickstart as q
+
+    analysis = q.analyze_workbook(workbook)
+    values = q.value_options(analysis)
+    words = []
+    for path in files:
+        scan = q.scan_word(path)
+        words.append(
+            q.WordChoice(path.relative_to(directory).as_posix(), scan, q.suggest(scan.inputs, values))
+        )
+    return q.build_profile(
+        analysis,
+        words,
+        profile_id=KIT_ID,
+        name=KIT_NAME,
+        one_file_per_row=True,
+        separate_files=True,
+        combined=False,
+    )
+
+
+def write_kit(directory: Path) -> tuple[Path, Path]:
+    """Excel, Word forms and profile of the bored-pile kit; returns (profile file, workbook)."""
+    from docgen.domain.profile.io import profile_to_text
+
+    workbook = write_workbook(directory / WORKBOOK_NAME)
+    files = write_templates(directory)
+    profile = build_kit_profile(directory, workbook, files)
+    target = directory / PROFILE_FILE
+    target.write_text(profile_to_text(profile), encoding="utf-8")
+    return target, workbook

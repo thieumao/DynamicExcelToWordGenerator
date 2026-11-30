@@ -50,6 +50,7 @@ ROLES = (
     (q.ROLE_LIST, "List – each row makes one set of documents"),
     (q.ROLE_INFO, "General information – entered once (project details…)"),
     (q.ROLE_LOOKUP, "Lookup table – found by a code in the list"),
+    (q.ROLE_CHILD, "Details – several rows per row of the list (drilling log…)"),
     (q.ROLE_IGNORE, "Not used"),
 )
 KINDS = {

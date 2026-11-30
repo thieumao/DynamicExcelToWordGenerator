@@ -14,6 +14,7 @@ from decimal import Decimal
 from typing import Any
 
 from docgen.domain.data import values as V
+from docgen.domain.data.excel_format import excel_format_of, with_format
 from docgen.domain.data.table import CellRef, DataSet, RowView, SheetTable
 from docgen.domain.diagnostics import Category, Issue, Severity, make_issue
 from docgen.domain.mapping.context import set_path
@@ -837,7 +838,11 @@ def aggregate_values(op: str, values: Sequence[Any], separator: str = ", ") -> A
     if op in ("sum", "avg"):
         numbers = [V.to_decimal(v) for v in non_empty]
         if op == "sum":
-            return sum(numbers, Decimal(0))
+            total = sum(numbers, Decimal(0))
+            codes = {excel_format_of(v) for v in non_empty}
+            if len(codes) == 1 and None not in codes:  # written like the column in Excel
+                return with_format(float(total), codes.pop())
+            return total
         return (sum(numbers, Decimal(0)) / len(numbers)) if numbers else None
     if op in ("min", "max"):
         if not non_empty:
